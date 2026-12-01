@@ -2,6 +2,10 @@
 
 A public notebook for mathematical work on Left to Solve. An investigation starts with the original question, its formal statement, and a search for earlier results. Experiments and proof drafts can then refer to the same problem ID. [Left to Solve](https://lefttosolve.com/) · [Contribution guide](https://lefttosolve.com/join)
 
+## Investigations
+
+**OEIS A267297.** We verified that 1,452 consecutive square triangular numbers past MathWorld's reported Pell search limit each split into two positive, nonconsecutive triangular numbers. The notes include the Lean proofs, five exact compositeness tests, and an explicit decomposition of a 212,256-digit value. The general conjecture remains open. [Research note and replay instructions](problems/oeis-a267297/README.md)
+
 ## Local setup
 
 On an Apple Silicon Mac with Git, Python 3, curl, and the Xcode Command Line Tools, run these commands from the repository root. The upstream checker also uses the `timeout` command.

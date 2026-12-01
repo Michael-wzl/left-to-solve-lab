@@ -1,0 +1,67 @@
+# A267297 · Decomposing square triangular numbers
+
+**Result.** Every square triangular number with index $138{,}549\le k\le140{,}000$ is a sum of two positive, nonconsecutive triangular numbers. This verifies 1,452 consecutive cases of Chai Wah Wu's conjecture beyond the published Pell search limit we located. The unrestricted conjecture remains open.
+
+Write $T_j=j(j+1)/2$. For example, $1225=35^2=T_{49}$, and $1225=T_{19}+T_{45}=190+1035$. Wu conjectured that the only square triangular values without such a decomposition are $0,1,36,48{,}024{,}900$. [Original OEIS entry](https://oeis.org/A267297) · [Official statement](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/statements/oeis-a267297.lean)
+
+## Where the search began
+
+The Pell numbers start with $P_0=0,\ P_1=1$ and satisfy $P_{n+2}=2P_{n+1}+P_n$. Number the square triangular values starting with $S_0=0$. Then $S_k=(P_{2k}/2)^2$, so $S_1=1,\ S_2=36,\ S_3=1225$.
+
+RoaringRagnar's merged Lean reduction proves that for $k\ge2$, $S_k$ has the required triangular sum exactly when at least one of $P_{2k-1}$ and $P_{2k+1}$ is composite. The same reduction derives the proposed recurrence and generating function from the full classification. [Upstream proof](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/reductions/oeis-a267297.R1.lean) · [Merged PR](https://github.com/lefttosolve2/open-math-agents/pull/104461)
+
+Cosgrave and Dilcher encountered this pair of Pell primes in Theorem 2(c) of their 2013 paper. They reported a search below Pell index 188,856. In 2015 Eric Weisstein reported a search limit of **277,096** for prime Pell numbers. The OEIS comment on Pell-prime indices gives the older bound 100,000. We began with the pair at ordinary indices **277,097 and 277,099**. [Cosgrave and Dilcher, §4](https://www.fq.math.ca/Papers1/51-2/CosgraveDilcher-1.pdf#page=5) · [MathWorld search table, Pell prime row](https://mathworld.wolfram.com/IntegerSequencePrimes.html) · [OEIS A096650](https://oeis.org/A096650)
+
+## Proof of the interval
+
+Set $p=2k-1$. The odd lower indices $p$ range from 277,097 through 279,999. It suffices to exhibit compositeness of one member of each pair $P_p,P_{p+2}$.
+
+1. If $d\mid n$, then $P_d\mid P_n$. Write $z=(1+\sqrt2)^d$. In any positive power of $z$, the coefficient of $\sqrt2$ is a multiple of the coefficient in $z$. Since $P_n$ is strictly increasing, an index divisor $2\le d<n$ gives a proper divisor $P_d$. Thus only ordinary twin primes $p,p+2$ can produce an exception.
+2. Exactly **24** pairs survive the index test. For **19** of them we found a proper divisor of at least one Pell number. For instance, $29{,}389{,}453\mid P_{277259}$. Lean verifies the divisions, both inequalities on each divisor, and that the index sieve and the table cover all cases outside the five below. This establishes the required triangular sum for **1,447 indices**. One consecutive block is $138{,}895\le k\le139{,}559$. [Factor certificates](PellCertificates.lean) · [Theorems in the upstream definitions](Upstream.lean)
+3. For the five remaining lower indices, set $N=P_p$ and compute the least nonnegative residue $r=2^{N-1}\bmod N$. Each $N$ is odd. Fermat's little theorem gives $r=1$ for every odd prime $N$. Each row below has $r\ne1$, proving compositeness. We computed the exact residues with GMP and reduced them modulo $1{,}000{,}000{,}007$ for display. This last step of the interval proof was checked outside Lean. [Exact-arithmetic verifier](fermat.c)
+
+| Lower Pell index $p$ | Bits in $P_p$ | $r\bmod 1{,}000{,}000{,}007$ |
+| ---: | ---: | ---: |
+| 277,097 | 352,343 | 808,305,860 |
+| 277,547 | 352,915 | 550,720,489 |
+| 277,787 | 353,220 | 952,859,854 |
+| 279,119 | 354,914 | 618,434,914 |
+| 279,551 | 355,463 | 695,263,100 |
+
+### Finding the divisors
+
+There are two arithmetic progressions to search for prime factors of a prime-indexed $P_n$ in this interval. For odd $n=2m+1$, the doubling identity gives $P_n=P_{m+1}^2+P_m^2$. Consecutive Pell numbers are coprime by the recurrence, and $P_n$ is odd. Hence every prime divisor $q$ satisfies $q\equiv1\pmod4$.
+
+In the finite field containing $\sqrt2$ modulo $q$, the ratio $(1+\sqrt2)/(1-\sqrt2)$ has order $n$. Its $n$th power is $1$ because $q\mid P_n$, the ratio differs from $1$, and $n$ is prime. For $q\equiv1\pmod8$, the ratio lies in the prime field, so $n\mid q-1$. For $q\equiv5\pmod8$, the $q$th power interchanges the two roots and inverts the ratio, so $n\mid q+1$. We searched these two progressions and tested divisibility by binary powering. The certificates use only the proper divisors found by this search.
+
+## An explicit decomposition
+
+At $k=138{,}630$, both neighboring indices 277,259 and 277,261 are prime. We constructed the triangular summands of the **212,256-digit** value $S_k$ and verified the equality in Lean.
+
+Let $s=P_{277260}/2$, $x=2s-1$, and $y=2s+1$. Put $q=29{,}389{,}453=4333^2+3258^2$, $c=4333^2-3258^2=8{,}160{,}325$, and $d=2\cdot4333\cdot3258=28{,}233{,}828$. The following are positive odd integers.
+
+$$
+u=\frac{dx-cy}{q},\qquad v=\frac{cx+dy}{q}.
+$$
+
+Binary powering gives $s\equiv11{,}578{,}074\pmod q$, which makes both fractions integral. Since $c^2+d^2=q^2$, we get $u^2+v^2=x^2+y^2=8s^2+2$. Taking $i=(u-1)/2$ and $j=(v-1)/2$ gives $T_i+T_j=s^2$. The formal proof evaluates the integers exactly and checks $1\le i$ and $i+1<j$. [Explicit witness in Lean](PellCertificates.lean)
+
+## Reproduce
+
+From the repository root after `./lab setup`, run the following command. It reads the upstream statement and reduction at the pinned commit and compiles temporary modules under `.local/`. A fresh sparse checkout may fetch the two source files on the first run.
+
+~~~sh
+sh problems/oeis-a267297/check.sh
+~~~
+
+The upstream statement file declares the original open conjecture with a placeholder. The axiom reports for the lab theorems contain only `propext`, `Quot.sound`, and, in the interval proofs, `Classical.choice`.
+
+To replay the five large tests with GMP and pkg-config installed, run these commands. The program checks one index at a time and exits successfully only when all five have a Fermat witness. Each modular exponentiation took about six CPU minutes on the lab machine.
+
+~~~sh
+cc -std=c11 -O2 problems/oeis-a267297/fermat.c \
+  $(pkg-config --cflags --libs gmp) -o .local/a267297-fermat
+.local/a267297-fermat
+~~~
+
+The open step is to rule out or exhibit another pair of prime Pell numbers $P_{2k-1},P_{2k+1}$ beyond the verified range. December 1, 2026.
