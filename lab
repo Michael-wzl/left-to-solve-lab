@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+export ELAN_HOME="$root/.local/elan"
+ELAN_TOOLCHAIN=$(cat "$root/lean-toolchain")
+export ELAN_TOOLCHAIN
+export OMA_FC="$root/.local/formal-conjectures"
+export XDG_CACHE_HOME="$root/.local/cache"
+export LAKE_CACHE_DIR="$XDG_CACHE_HOME/lake"
+export MATHLIB_CACHE_DIR="$XDG_CACHE_HOME/mathlib"
+export PATH="$ELAN_HOME/bin:$PATH"
+
+case "${1:-}" in
+    setup)
+        [ "$#" -eq 1 ] || { echo "Usage: ./lab setup" >&2; exit 2; }
+        exec python3 -I "$root/scripts/setup.py"
+        ;;
+    verify)
+        [ "$#" -eq 1 ] || { echo "Usage: ./lab verify" >&2; exit 2; }
+        cd "$root/.local/open-math-agents"
+        verdict=$(mktemp "$root/.local/verdict.XXXXXXXX")
+        trap 'rm -f "$verdict"' 0
+        status=0
+        bash tools/check.sh proofs/oeis-a167481.lean "$verdict" || status=$?
+        if [ ! -s "$verdict" ]; then
+            echo "The upstream checker produced no verdict." >&2
+            exit 1
+        fi
+        cat "$verdict"
+        exit "$status"
+        ;;
+    lean)
+        shift
+        # Retain paths relative to the caller while loading the pinned Lake workspace.
+        exec lake -d "$OMA_FC" env lean "$@"
+        ;;
+    *)
+        echo "Usage: ./lab setup | ./lab verify | ./lab lean <file-or-option> ..." >&2
+        exit 2
+        ;;
+esac

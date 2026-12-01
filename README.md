@@ -1,0 +1,30 @@
+# Left to Solve Lab
+
+A public notebook for mathematical work on Left to Solve. An investigation starts with the original question, its formal statement, and a search for earlier results. Experiments and proof drafts can then refer to the same problem ID. [Left to Solve](https://lefttosolve.com/) · [Contribution guide](https://lefttosolve.com/join)
+
+## Local setup
+
+On an Apple Silicon Mac with Git, Python 3, curl, and the Xcode Command Line Tools, run these commands from the repository root. The upstream checker also uses the `timeout` command.
+
+```sh
+./lab setup
+./lab verify
+```
+
+Setup installs Lean 4.33.1, reads the dependency revisions from the pinned formal-conjectures manifest, and downloads prebuilt Mathlib modules. Git checkouts are shallow, and the checker checkout contains the files needed for the reference proof. Repeating setup reuses an installation that passes the Mathlib import check.
+
+The compiler, dependency sources, and build caches live under `.local/`, which Git ignores. The launcher sets its environment for each command. It uses Python's standard library and requires no Conda packages or shell-profile edits. Setup discards compressed Mathlib archives after a successful import. To measure retained space, run `du -sh .local`.
+
+## Check a proof
+
+`./lab verify` replays the previously merged proof of the recurrence for OEIS A167481. It runs the official checker against the original Lean statement and prints a JSON verdict, including the axioms used. The proof and statement come from the pinned upstream revision. [Statement](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/statements/oeis-a167481.lean) · [Reference proof](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/proofs/oeis-a167481.lean) · [Official checker](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/tools/check.sh)
+
+On December 1, 2026, the local replay returned `accepted` for `OMA.solution`. Lean reported three axioms (`propext`, `Classical.choice`, and `Quot.sound`). The retained installation occupied **9.7 GiB** on Apple Silicon. The checker pinned formal-conjectures at `9097e2f90e66` and its manifest pinned Mathlib at `0df444a360ea`. [Dependency manifest](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/lake-manifest.json)
+
+Use `./lab lean path/to/Draft.lean` to check a local draft in the pinned Mathlib environment. For a quick test, send Lean a theorem on standard input.
+
+```sh
+printf 'import Mathlib\nexample : (3 : ℕ) + 4 = 7 := by norm_num\n' | ./lab lean --stdin
+```
+
+When a problem needs a paper, keep its citation and relevant theorem or page number with the investigation. Downloaded reference copies can live in the ignored `.local/papers/` directory.
