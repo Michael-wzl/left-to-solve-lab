@@ -4,7 +4,7 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 ## Investigations
 
-**OEIS A267297.** We verified that 1,452 consecutive square triangular numbers past MathWorld's reported Pell search limit each split into two positive, nonconsecutive triangular numbers. The notes include the Lean proofs, five exact compositeness tests, and an explicit decomposition of a 212,256-digit value. The general conjecture remains open. [Research note and replay instructions](problems/oeis-a267297/README.md)
+**OEIS A267297.** Barker's proposed recurrence holds on a set of indices of natural density one. We also proved that 1,225 is the only square triangular number with an odd number of admissible triangular decompositions. Lean verifies the exact test for the recurrence and the classification of odd counts. Wu's conjecture that precisely four square triangular numbers lack a decomposition remains open. [Structural results and proof replay](problems/oeis-a267297/structural-results.md) · [Earlier verification of 1,452 consecutive cases](problems/oeis-a267297/README.md)
 
 ## Local setup
 

@@ -1,6 +1,8 @@
 # A267297 · Decomposing square triangular numbers
 
-**Result.** Every square triangular number with index $138{,}549\le k\le140{,}000$ is a sum of two positive, nonconsecutive triangular numbers. This verifies 1,452 consecutive cases of Chai Wah Wu's conjecture beyond the published Pell search limit we located. The unrestricted conjecture remains open.
+**December 9.** We proved that 1,225 is the only square triangular number with an odd number of admissible decompositions. We also determined exactly when Barker's recurrence holds on four terms and bounded how often it can fail. [Proofs, generating-function consequences, and replay instructions](structural-results.md)
+
+**December 1 interval.** Every square triangular number with index $138{,}549\le k\le140{,}000$ is a sum of two positive, nonconsecutive triangular numbers. This verifies 1,452 consecutive cases of Chai Wah Wu's conjecture beyond the published Pell search limit we located. The unrestricted conjecture remains open.
 
 Write $T_j=j(j+1)/2$. For example, $1225=35^2=T_{49}$, and $1225=T_{19}+T_{45}=190+1035$. Wu conjectured that the only square triangular values without such a decomposition are $0,1,36,48{,}024{,}900$. [Original OEIS entry](https://oeis.org/A267297) · [Official statement](https://github.com/lefttosolve2/open-math-agents/blob/d6c777118f9f5f4a2c2a7c814df451d732472696/statements/oeis-a267297.lean)
 
