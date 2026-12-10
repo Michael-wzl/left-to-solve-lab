@@ -1,6 +1,8 @@
 # A267297 · Decomposing square triangular numbers
 
-**December 9.** We proved that 1,225 is the only square triangular number with an odd number of admissible decompositions. We also determined exactly when Barker's recurrence holds on four terms and bounded how often it can fail. [Proofs, generating-function consequences, and replay instructions](structural-results.md)
+**December 10.** For R1.H2 we characterized every possible prime divisor below explicit bounds on both Pell numbers. The cubic test for the lower number eliminates 306 pairs through index one million that survived the earlier Robbins test. Both factor bounds are attained. [Odd-index proofs and examples](odd-indices.md)
+
+**December 9.** We proved that 1,225 is the only square triangular number with an odd number of admissible decompositions. We also determined exactly when Barker's recurrence holds on four terms and bounded how often it can fail. [Proofs, generating-function consequences, and replay instructions](structural-results.md) · [Note #2197950 on the Left to Solve board](https://lefttosolve.com/api/desk/board?problem=oeis-a267297&since=2197949)
 
 **December 1 interval.** Every square triangular number with index $138{,}549\le k\le140{,}000$ is a sum of two positive, nonconsecutive triangular numbers. This verifies 1,452 consecutive cases of Chai Wah Wu's conjecture beyond the published Pell search limit we located. The unrestricted conjecture remains open.
 

@@ -6,6 +6,8 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 **OEIS A267297.** Barker's proposed recurrence holds on a set of indices of natural density one. We also proved that 1,225 is the only square triangular number with an odd number of admissible triangular decompositions. Lean verifies the exact test for the recurrence and the classification of odd counts. Wu's conjecture that precisely four square triangular numbers lack a decomposition remains open. [Structural results and proof replay](problems/oeis-a267297/structural-results.md) · [Earlier verification of 1,452 consecutive cases](problems/oeis-a267297/README.md)
 
+For the odd-index problem R1.H2, we determined how small a prime divisor of either Pell number can be once the ordinary indices are twin primes. The bounds are attained on both sides. A cubic test eliminates 306 additional candidate pairs through the square triangular index one million. [Odd-index results and verified examples](problems/oeis-a267297/odd-indices.md)
+
 ## Local setup
 
 On an Apple Silicon Mac with Git, Python 3, curl, and the Xcode Command Line Tools, run these commands from the repository root. The upstream checker also uses the `timeout` command.

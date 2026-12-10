@@ -88,13 +88,16 @@ def replay(build):
     ljunggren.write_text("import Mathlib\n\n" + proof[start:end])
     compile_module(ljunggren)
 
-    multiplicity = build / "Multiplicity.lean"
-    shutil.copyfile(HERE / multiplicity.name, multiplicity)
-    compile_module(multiplicity)
-    suffix = (HERE / "StructuralResults.lean").read_text()
+    modules = ("Multiplicity", "PellMod", "PellCertificates")
+    for module in modules:
+        path = build / f"{module}.lean"
+        shutil.copyfile(HERE / path.name, path)
+        compile_module(path)
+    suffix = "\n".join((HERE / name).read_text()
+                       for name in ("StructuralResults.lean", "OddPellIndices.lean"))
     combined = build / "StructuralReplay.lean"
-    combined.write_text("import Multiplicity\nimport LjunggrenSource\n" +
-                        upstream("reductions/oeis-a267297.R1.lean") + "\n" + suffix)
+    imports = "".join(f"import {name}\n" for name in (*modules, "LjunggrenSource"))
+    combined.write_text(imports + upstream("reductions/oeis-a267297.R1.lean") + "\n" + suffix)
     checked = subprocess.run(lean + [combined], env=env, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True)
     print(checked.stdout, end="")

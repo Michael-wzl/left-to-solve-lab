@@ -140,59 +140,44 @@ theorem two_decompositions_of_membership {N : ℕ} (h : P N) (hne : N ≠ 1225) 
   rw [Nat.odd_iff] at hodd
   omega
 
+private theorem pell_mod_coords (q j : ℕ) :
+    (1+PellMod.sqrtTwo q)^j =
+      (⟨(A j : ZMod q), (B j : ZMod q)⟩ : PellMod.Extension q) := by
+  induction j with
+  | zero => ext <;> simp [A, B, PellMod.Extension, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+  | succ j ih =>
+    rw [pow_succ, ih, (AB_next j).1, (AB_next j).2]
+    ext <;> simp [PellMod.Extension, PellMod.sqrtTwo, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
+
+private theorem pell_dvd_of_unit_power {p q : ℕ} (hq : q.Prime) (h5 : q % 8 = 5)
+    (hp : Odd p) (hpow : (1+PellMod.sqrtTwo q)^(2*p) = -1) : q ∣ pellAt p := by
+  let _ : Fact q.Prime := ⟨hq⟩
+  rw [Nat.mul_comm 2 p, pow_mul, pell_mod_coords] at hpow
+  have hre := congrArg QuadraticAlgebra.re hpow
+  simp only [PellMod.Extension, pow_two, QuadraticAlgebra.re_mul,
+    QuadraticAlgebra.re_neg, QuadraticAlgebra.re_one] at hre
+  have hg := AB_gap p
+  rw [hp.neg_one_pow] at hg
+  have hnrm := congrArg (fun z : ℤ => (z : ZMod q)) hg
+  push_cast at hnrm
+  have hz : (2 : ZMod q)*2*((B p : ZMod q)^2) = 0 := by linear_combination hre - hnrm
+  have hb : (B p : ZMod q) = 0 := by
+    have h2 := PellMod.two_ne_zero h5
+    exact (pow_eq_zero_iff (by decide : 2 ≠ 0)).mp
+      ((mul_eq_zero.mp hz).resolve_left (mul_ne_zero h2 h2))
+  exact Int.natCast_dvd_natCast.mp (Int.dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hb))
+
 /-- Robbins (2002), Corollary 1, in the Pell parametrization of A267297. -/
 theorem robbins_factor {k : ℕ} (hk : Odd k) (hq : (4*k+1).Prime) :
     4*k+1 ∣ pellAt (2*k+1) := by
   let q := 4*k+1
-  let p := 2*k+1
   let _ : Fact q.Prime := ⟨hq⟩
   have h5 : q % 8 = 5 := by obtain ⟨m,hm⟩ := hk; dsimp [q]; omega
-  have h2 : (2 : ZMod q) ≠ 0 := by
-    change ((2:ℕ):ZMod q) ≠ 0
-    intro hz
-    have h := (ZMod.natCast_eq_zero_iff 2 q).mp hz
-    have := Nat.le_of_dvd (by decide : 0 < 2) h
-    omega
-  have euler : (2:ZMod q)^(q/2) = -1 := by
-    apply (ZMod.pow_div_two_eq_neg_one_or_one q h2).resolve_left
-    intro h
-    have hs := (ZMod.euler_criterion q h2).mpr h
-    have ht := (ZMod.exists_sq_eq_two_iff (p:=q) (by omega)).mp hs
-    omega
-  let K := QuadraticAlgebra (ZMod q) 2 0
-  let _ : CharP K q := charP_of_injective_algebraMap
-    (QuadraticAlgebra.algebraMap_injective (R := ZMod q) (a := 2) (b := 0)) q
-  let w : K := ⟨0,1⟩
-  have w2 : w^2 = algebraMap (ZMod q) K 2 := by
-    ext <;> simp [w,K,pow_two,QuadraticAlgebra.algebraMap_eq]
-  have wq : w^q = -w := by
-    apply (congrArg (w ^ ·) (show q = 2*(q/2)+1 by omega)).trans
-    rw [pow_succ, pow_mul, w2, ←map_pow, euler, map_neg, map_one, neg_one_mul]
-  have hF : (1+w)^q = 1-w := by
-    rw [add_pow_char, one_pow, wq, sub_eq_add_neg]
-  have hn : (1+w)^(p*2) = -1 := by
-    rw [show p*2 = q+1 by dsimp [p,q]; omega, pow_succ, hF]
-    have hv : w^2 = 2 := by simpa only [map_ofNat] using w2
-    linear_combination -hv
-  have coords (j : ℕ) : (1+w)^j = (⟨(A j : ZMod q),(B j : ZMod q)⟩ : K) := by
-    induction j with
-    | zero => ext <;> simp [A,B,K,QuadraticAlgebra.re_one,QuadraticAlgebra.im_one]
-    | succ j ih =>
-      rw [pow_succ,ih,(AB_next j).1,(AB_next j).2]
-      ext <;> simp [K,w,QuadraticAlgebra.re_one,QuadraticAlgebra.im_one]
-  rw [pow_mul, coords] at hn
-  have hre := congrArg QuadraticAlgebra.re hn
-  simp only [K,pow_two,QuadraticAlgebra.re_mul,QuadraticAlgebra.re_neg,QuadraticAlgebra.re_one] at hre
-  have hg := AB_gap p
-  have hp : Odd p := ⟨k,rfl⟩
-  rw [hp.neg_one_pow] at hg
-  have hnrm := congrArg (fun z : ℤ => (z : ZMod q)) hg
-  push_cast at hnrm
-  have hz : (2 : ZMod q) * 2 * ((B p : ZMod q)^2) = 0 := by linear_combination hre - hnrm
-  have hb : (B p : ZMod q) = 0 := by
-    have hsq := (mul_eq_zero.mp hz).resolve_left (mul_ne_zero h2 h2)
-    exact pow_eq_zero_iff (by decide : 2 ≠ 0) |>.mp hsq
-  exact Int.natCast_dvd_natCast.mp (Int.dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hb))
+  apply pell_dvd_of_unit_power hq h5 ⟨k,rfl⟩
+  change (1+PellMod.sqrtTwo q)^(2*(2*k+1)) = -1
+  rw [show 2*(2*k+1) = q+1 by dsimp [q]; omega, pow_succ, add_pow_char, one_pow,
+    PellMod.sqrtTwo_frobenius h5]
+  linear_combination -PellMod.sqrtTwo_sq q
 
 private theorem pell_large (n : ℕ) : 3 ≤ A (n+4) ∧ 2*((n:ℤ)+4)-1 < B (n+4) := by
   induction n with

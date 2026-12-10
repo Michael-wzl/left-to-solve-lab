@@ -63,6 +63,15 @@ private theorem power_eq (bs : List Bool) :
   | cons b bs ih =>
     cases b <;> simp [power, index, ih, two_mul, pow_add]
 
+/-- Prime divisors at the two factor bounds for the odd-index problem R1.H2. -/
+theorem pell_cutoff_divisors : 10313 ∣ pell 1289 ∧ 219377 ∣ pell 13711 := by
+  have cert (n d : ℕ) (hi : index (Nat.bits n) = n)
+      (hd : d ∣ (power (Nat.bits n)).im.natAbs) : d ∣ pell n := by
+    rw [power_eq, hi] at hd
+    exact hd
+  exact ⟨cert 1289 10313 (by decide) (by decide +kernel),
+    cert 13711 219377 (by decide) (by decide +kernel)⟩
+
 private theorem factor_certificate (n d : ℕ) (bs : List Bool)
     (hi : index bs = n) (hd : (power bs).im.natAbs % d = 0)
     (hl : 2 ≤ d) (hu : d < (power bs).im.natAbs) : ¬ (pell n).Prime := by
