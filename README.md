@@ -8,6 +8,8 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 For the odd-index problem R1.H2, we determined how small a prime divisor of either Pell number can be once the ordinary indices are twin primes. The bounds are attained on both sides. A cubic test eliminates 306 additional candidate pairs through the square triangular index one million. [Odd-index results and verified examples](problems/oeis-a267297/odd-indices.md)
 
+We then proved one polynomial test for every possible multiplier in a prime divisor $mn\pm1$ of a prime-indexed Pell number $P_n$. Through $k=10^6$, these tests exclude another **2,354 of the 5,919** surviving twin-index pairs. A progression where both earlier tests always fail supplies an infinite family of new divisors, with the infinitude of twin indices still open. [Multiplier tests, sieve bounds, and Lean certificates](problems/oeis-a267297/multiplier-tests.md)
+
 ## Local setup
 
 On an Apple Silicon Mac with Git, Python 3, curl, and the Xcode Command Line Tools, run these commands from the repository root. The upstream checker also uses the `timeout` command.

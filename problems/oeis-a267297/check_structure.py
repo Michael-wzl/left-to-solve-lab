@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Replay the A267297 structural proofs with the lab's pinned Lean and Mathlib."""
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -49,7 +50,7 @@ def atlas_source(path, digest):
     return data.decode()
 
 
-def replay(build):
+def replay(build, certificates):
     elan = LOCAL / "elan"
     env = os.environ.copy()
     env.update(ELAN_HOME=str(elan), ELAN_TOOLCHAIN=(ROOT / "lean-toolchain").read_text().strip(),
@@ -88,13 +89,19 @@ def replay(build):
     ljunggren.write_text("import Mathlib\n\n" + proof[start:end])
     compile_module(ljunggren)
 
-    modules = ("Multiplicity", "PellMod", "PellCertificates")
+    modules = ("Multiplicity", "PellMod", "PellTrace", "PellCertificates")
     for module in modules:
         path = build / f"{module}.lean"
         shutil.copyfile(HERE / path.name, path)
         compile_module(path)
-    suffix = "\n".join((HERE / name).read_text()
-                       for name in ("StructuralResults.lean", "OddPellIndices.lean"))
+    proofs = ("StructuralResults.lean", "OddPellIndices.lean", "MultiplierTests.lean")
+    suffix = "\n".join((HERE / name).read_text() for name in proofs)
+    if certificates:
+        from check_multipliers import lean_blocks
+
+        print("Generating the finite multiplier certificates", flush=True)
+        template = (HERE / "MultiplierCertificates.lean").read_text()
+        suffix += "\n" + template.replace("-- INSERT CERTIFICATE BLOCKS", lean_blocks())
     combined = build / "StructuralReplay.lean"
     imports = "".join(f"import {name}\n" for name in (*modules, "LjunggrenSource"))
     combined.write_text(imports + upstream("reductions/oeis-a267297.R1.lean") + "\n" + suffix)
@@ -116,7 +123,11 @@ def replay(build):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--certificates", action="store_true",
+                        help="also prove the lower bound of 2,354 additional H2 cases in Lean")
+    args = parser.parse_args()
     if not (LOCAL / "elan/bin/lake").is_file():
         raise SystemExit("Run ./lab setup from the repository root first.")
     with tempfile.TemporaryDirectory(prefix="a267297-structure-", dir=LOCAL) as temp:
-        replay(Path(temp))
+        replay(Path(temp), args.certificates)
