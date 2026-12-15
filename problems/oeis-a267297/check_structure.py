@@ -50,7 +50,24 @@ def atlas_source(path, digest):
     return data.decode()
 
 
-def replay(build, certificates):
+def audit_axioms(output, suffix):
+    reports = re.findall(
+        r"^'LeftToSolveLab\.A267297\.(\w+)' "
+        r"(?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$",
+        output, re.MULTILINE,
+    )
+    expected = re.findall(r"^#print axioms (\w+)$", suffix, re.MULTILINE)
+    if not expected or sorted(name for name, _ in reports) != sorted(expected):
+        raise ValueError("Missing or unexpected theorem axiom report")
+    standard = {"propext", "Classical.choice", "Quot.sound"}
+    for name, axioms in reports:
+        extra = {a.strip() for a in axioms.split(",") if a.strip()} - standard
+        if extra:
+            raise ValueError(f"Additional axioms in {name}: {extra}")
+    print(f"Verified {len(reports)} theorem axiom reports.")
+
+
+def replay(build, certificates=False, coverage=False):
     elan = LOCAL / "elan"
     env = os.environ.copy()
     env.update(ELAN_HOME=str(elan), ELAN_TOOLCHAIN=(ROOT / "lean-toolchain").read_text().strip(),
@@ -96,12 +113,19 @@ def replay(build, certificates):
         compile_module(path)
     proofs = ("StructuralResults.lean", "OddPellIndices.lean", "MultiplierTests.lean")
     suffix = "\n".join((HERE / name).read_text() for name in proofs)
-    if certificates:
+    if certificates or coverage:
         from check_multipliers import lean_blocks
 
         print("Generating the finite multiplier certificates", flush=True)
         template = (HERE / "MultiplierCertificates.lean").read_text()
         suffix += "\n" + template.replace("-- INSERT CERTIFICATE BLOCKS", lean_blocks())
+    if coverage:
+        from check_coverage import lean_batches, lean_cases
+
+        print("Checking coverage of all odd k through one million", flush=True)
+        template = (HERE / "MillionCoverage.lean").read_text()
+        template = template.replace("-- INSERT COVERAGE BATCHES", lean_batches())
+        suffix += "\n" + template.replace("-- INSERT REMAINING INDICES", lean_cases())
     combined = build / "StructuralReplay.lean"
     imports = "".join(f"import {name}\n" for name in (*modules, "LjunggrenSource"))
     combined.write_text(imports + upstream("reductions/oeis-a267297.R1.lean") + "\n" + suffix)
@@ -109,25 +133,17 @@ def replay(build, certificates):
                              stderr=subprocess.STDOUT, text=True)
     print(checked.stdout, end="")
     checked.check_returncode()
-    reports = re.findall(r"'LeftToSolveLab\.A267297\.(\w+)' depends on axioms: \[([^\]]*)\]",
-                         checked.stdout)
-    expected = set(re.findall(r"^#print axioms (\w+)$", suffix, re.MULTILINE))
-    if not expected or {name for name, _ in reports} != expected:
-        raise ValueError("Missing theorem axiom report")
-    standard = {"propext", "Classical.choice", "Quot.sound"}
-    for name, axioms in reports:
-        extra = set(map(str.strip, axioms.split(","))) - standard
-        if extra:
-            raise ValueError(f"Additional axioms in {name}: {extra}")
-    print(f"Verified {len(reports)} theorem axiom reports.")
+    audit_axioms(checked.stdout, suffix)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--certificates", action="store_true",
                         help="also prove the lower bound of 2,354 additional H2 cases in Lean")
+    parser.add_argument("--coverage", action="store_true",
+                        help="include --certificates and prove the exhaustive reduction through k=1,000,000")
     args = parser.parse_args()
     if not (LOCAL / "elan/bin/lake").is_file():
         raise SystemExit("Run ./lab setup from the repository root first.")
     with tempfile.TemporaryDirectory(prefix="a267297-structure-", dir=LOCAL) as temp:
-        replay(Path(temp), args.certificates)
+        replay(Path(temp), args.certificates, args.coverage)

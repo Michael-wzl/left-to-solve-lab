@@ -1,5 +1,7 @@
 # A267297 · Decomposing square triangular numbers
 
+**December 15, follow-up.** Lean checks the coverage of all odd $7\le k\le10^6$ and reduces the remaining work in that range to [1,638 explicit indices](remaining-k.txt). It proves R1.H2 through 10,448 and on the odd indices in $358450\le k\le363188$. The full conjecture remains open. [Proofs, search data and replay](million-coverage.md) · [Earlier multiplier result on the board](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2664060)
+
 **December 15.** On $k\equiv21\pmod{30}$ both old R1.H2 candidates are multiples of five. A single new test at $8(2k-1)+1$ excludes 127 twin-index pairs in this progression through $k=10^6$. Across all progressions, the general tests through multiplier 1,024 exclude **2,354 additional pairs**, leaving 3,565 after these tests. The written density and sieve arguments give infinite families without assuming that both indices are prime. [Proofs and replay](multiplier-tests.md) · [Earlier bounds posted as note #2664060](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2525888)
 
 **December 10.** For R1.H2 we characterized every possible prime divisor below explicit bounds on both Pell numbers. The cubic test for the lower number eliminates 306 pairs through index one million that survived the earlier Robbins test. Both factor bounds are attained. [Odd-index proofs and examples](odd-indices.md)
