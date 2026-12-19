@@ -245,9 +245,9 @@ private def reduce (h : z ∣ q) : Point q →* Point z where
 
 def IsInput (x : Point q) : Prop := x * ⟨7,0⟩ = ⟨11,6⟩
 
-private theorem transfer {x : Point q} {w : Point z} {a : ℕ}
+private theorem transfer_power {x : Point q} {w : Point z} {a : ℕ}
     (h : z ∣ q) (h7 : Nat.Coprime 7 z) (hx : IsInput x) (hw : IsInput w)
-    (ha : Returns x (beta q) a) : Returns w (beta z) a := by
+    (j : ℕ) (hj : x^a = (beta q)^j) : w^a = (beta z)^j := by
   have hu : IsUnit (7:ZMod z) := by
     simpa using (ZMod.isUnit_iff_coprime 7 z).mpr h7
   have hz : reduce h x = w := by
@@ -260,12 +260,16 @@ private theorem transfer {x : Point q} {w : Point z} {a : ℕ}
     ext
     · exact hu.mul_right_cancel (by simpa using congrArg Point.x h3)
     · exact hu.mul_right_cancel (by simpa using congrArg Point.y h3)
-  obtain ⟨j,hj⟩ := ha
-  refine ⟨j,?_⟩
   have he := congrArg (reduce h) hj
   have hb : reduce h (beta q) = beta z := by
     simp only [reduce,beta,MonoidHom.coe_mk,OneHom.coe_mk,map_ofNat]
   rwa [map_pow,map_pow,hz,hb] at he
+
+private theorem transfer {x : Point q} {w : Point z} {a : ℕ}
+    (h : z ∣ q) (h7 : Nat.Coprime 7 z) (hx : IsInput x) (hw : IsInput w)
+    (ha : Returns x (beta q) a) : Returns w (beta z) a := by
+  obtain ⟨j,hj⟩ := ha
+  exact ⟨j, transfer_power h h7 hx hw j hj⟩
 
 /-- The two local periods actually obstruct both full lifts separately here. -/
 theorem failI {x : Point q} {a : ℕ} (hq : q = (pell 184829).2)
@@ -581,6 +585,153 @@ theorem half_powers :
 #print axioms cutoffs
 #print axioms counterexample
 #print axioms half_powers
+
+/- A two-factor certificate without a bound on the return time. -/
+namespace Gap47057
+
+abbrev z₁ : ℕ := 2164621
+abbrev z₂ : ℕ := 4423357
+def w₁ : Point z₁ := ⟨1855391,618464⟩
+def w₂ : Point z₂ := ⟨1895726,631909⟩
+
+private theorem indexPrime : Nat.Prime 47057 := by norm_num
+private instance : Fact (Nat.Prime 47057) := ⟨indexPrime⟩
+
+theorem genuine : Genuine 23529 := by
+  refine ⟨by decide, ⟨11764, by decide⟩, indexPrime, ?_⟩
+  norm_num
+
+theorem divisors : z₁ ∣ (pell 47057).2 ∧ z₂ ∣ (pell 47057).2 := by
+  constructor
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+
+private theorem data {x : Point q} {b : ℕ} (hb : b < 2^20)
+    (h1 : fast ((beta q)^2) 20 47057 = 1)
+    (h2 : (beta q)^2 ≠ 1)
+    (hx : fast x 20 2162 = fast ((beta q)^2) 20 b) :
+    orderOf ((beta q)^2) = 47057 ∧ x^2162 = ((beta q)^2)^b := by
+  rw [← fast_spec _ _ _ (by decide)] at h1
+  rw [← fast_spec _ _ _ (by decide), ← fast_spec _ _ _ hb] at hx
+  exact ⟨orderOf_eq_prime h1 h2,hx⟩
+
+theorem powers :
+    (orderOf ((beta z₁)^2) = 47057 ∧ w₁^2162 = ((beta z₁)^2)^20764) ∧
+    (orderOf ((beta z₂)^2) = 47057 ∧ w₂^2162 = ((beta z₂)^2)^26373) := by
+  constructor <;> apply data <;> decide +kernel
+
+/-- Both sampled half powers pass. -/
+theorem local_halves {e : ℕ} (he : (pell 47057).2 = 1+2*47057*e) :
+    w₁^(47057*e) = 1 ∧ w₂^(47057*e) = 1 := by
+  have h : ((pell 47057).2 : ZMod (2*47057*2162)) = 1 := by
+    rw [pfast _ _ (by decide)]
+    decide +kernel
+  rw [he,Nat.cast_add,Nat.cast_one,add_eq_left] at h
+  have hd := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 2*47057)
+    ((ZMod.natCast_eq_zero_iff _ _).mp h)
+  obtain ⟨u,hu⟩ := hd
+  have step {q : ℕ} {y x : Point q} {b : ℕ}
+      (ha : orderOf y = 47057 ∧ x^2162 = y^b) : x^(47057*e) = 1 := by
+    rw [hu, show 47057*(2162*u) = 2162*(47057*u) by ring, pow_mul, ha.2, ← pow_mul,
+        show b*(47057*u) = 47057*(b*u) by ring, pow_mul, ← ha.1, pow_orderOf_eq_one, one_pow]
+  exact ⟨step powers.1, step powers.2⟩
+
+theorem both_local : ∃ e : ℕ, (pell 47057).2 = 1+2*47057*e ∧
+    w₁^(47057*e) = 1 ∧ w₂^(47057*e) = 1 := by
+  have h : ((pell 47057).2 : ZMod (2*47057)) = ((1:ℕ) : ZMod (2*47057)) := by
+    rw [pfast _ _ (by decide)]
+    decide +kernel
+  have he := Nat.mod_add_div (pell 47057).2 (2*47057)
+  rw [(ZMod.natCast_eq_natCast_iff' _ _ _).mp h, Nat.mod_eq_of_lt (by decide : 1 < 2*47057)] at he
+  exact ⟨_,he.symm,local_halves he.symm⟩
+
+private theorem congruence {x : Point q} {a j b : ℕ}
+    (ha : orderOf ((beta q)^2) = 47057 ∧ x^2162 = ((beta q)^2)^b)
+    (hit : x^a = (beta q)^j) :
+    (b : ZMod 47057)*a = 1081*(j : ZMod 47057) := by
+  have hf : IsOfFinOrder ((beta q)^2) :=
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨47057, by decide, by rw [← ha.1,pow_orderOf_eq_one]⟩
+  have he : ((beta q)^2)^(b*a) = ((beta q)^2)^(1081*j) := by
+    rw [pow_mul,← ha.2,← pow_mul, Nat.mul_comm 2162 a,pow_mul,hit,
+        ← pow_mul,← pow_mul,show j*2162 = 2*(1081*j) by ring]
+  have hm := hf.pow_eq_pow_iff_modEq.mp he
+  rw [ha.1,← ZMod.natCast_eq_natCast_iff] at hm
+  simpa using hm
+
+/-- Both the time and the Pell exponent are multiples of 47057. -/
+theorem common_hit {q a j : ℕ} (hq : q = (pell 47057).2)
+    (hit : (input q)^a = (beta q)^j) : 47057 ∣ a ∧ 47057 ∣ j := by
+  have h7 : Nat.Coprime 7 q := by
+    rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_rec,hq,← ZMod.val_natCast,pfast _ _ (by decide)]
+    decide +kernel
+  have h₁ := congruence powers.1
+    (transfer_power (show z₁ ∣ q by rw [hq]; exact divisors.1) (by decide)
+      (input_spec h7) (by unfold IsInput; decide +kernel : IsInput w₁) j hit)
+  have h₂ := congruence powers.2
+    (transfer_power (show z₂ ∣ q by rw [hq]; exact divisors.2) (by decide)
+      (input_spec h7) (by unfold IsInput; decide +kernel : IsInput w₂) j hit)
+  have hz : (a : ZMod 47057) = 0 := by
+    have hh := h₁.trans h₂.symm
+    by_contra hn
+    exact (by decide +kernel : ((20764 : ℕ) : ZMod 47057) ≠ (26373 : ℕ))
+      (mul_right_cancel₀ hn hh)
+  rw [hz,mul_zero,eq_comm] at h₁
+  exact ⟨(ZMod.natCast_eq_zero_iff _ _).mp hz,
+    (ZMod.natCast_eq_zero_iff _ _).mp
+      ((mul_eq_zero.mp h₁).resolve_left (by decide +kernel))⟩
+
+#print axioms genuine
+#print axioms both_local
+#print axioms common_hit
+
+private theorem minus {m q : ℕ} (ho : Odd m) (hq : q = (pell m).2) :
+    (beta q)^m = minusOne q := by
+  have hn (k : ℕ) : ((alpha q)^k).x^2 - 2*((alpha q)^k).y^2 = (-1:ZMod q)^k := by
+    induction k with
+    | zero =>
+      rw [pow_zero,pow_zero]
+      change (1:ZMod q)^2-2*0^2=1
+      ring
+    | succ k ih =>
+      rw [pow_succ (alpha q) k,pmul,pow_succ (-1:ZMod q) k,← ih]
+      simp only [alpha]
+      ring
+  have hnorm := hn m
+  have hy : ((pell m).2:ZMod q) = 0 :=
+    (ZMod.natCast_eq_zero_iff _ _).mpr (by rw [hq])
+  rw [pell_pow,hy,ho.neg_one_pow] at hnorm
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero] at hnorm
+  have hs : beta q = (alpha q)^2 := by
+    rw [pow_two,pmul]
+    ext <;> simp [alpha,beta] <;> ring
+  rw [hs,← pow_mul,Nat.mul_comm,pow_mul,pell_pow,hy,pow_two,pmul]
+  simp [minusOne,← pow_two,hnorm]
+
+/-- Exact equality of sets of times on the full Pell modulus. -/
+theorem every_return {q : ℕ} (hq : q = (pell 47057).2) (a : ℕ) :
+    Returns (input q) (beta q) a ↔ ∃ b, a = 47057*b ∧ Signed 47057 b := by
+  have hb : (beta q)^47057 = minusOne q := minus (by decide) hq
+  have hs : (minusOne q)^2 = 1 := by
+    rw [pow_two,pmul]
+    change Point.mk ((-1:ZMod q)*(-1) + 2*0*0) (-1*0+0*(-1)) = Point.mk 1 0
+    simp
+  have he (b : ℕ) : Signed 47057 b ↔ Returns (input q) (minusOne q) (47057*b) := by
+    rw [← sign_iff hs,hq]
+    rfl
+  constructor
+  · rintro ⟨j,hj⟩
+    obtain ⟨⟨b,hb'⟩,⟨l,hl⟩⟩ := common_hit hq hj
+    refine ⟨b,hb',(he b).mpr ⟨l,?_⟩⟩
+    rw [← hb',hj,hl,pow_mul,hb]
+  · rintro ⟨b,rfl,h⟩
+    obtain ⟨l,hl⟩ := (he b).mp h
+    exact ⟨47057*l, by rw [pow_mul (beta q),hb,hl]⟩
+
+#print axioms every_return
+
+end Gap47057
 
 end ShortPeriod
 

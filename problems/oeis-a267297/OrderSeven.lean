@@ -197,6 +197,104 @@ theorem opposite_period {n s r u v M b S : ℕ} (hp : n.Prime) (hn : ¬ n ∣ 2)
 
 #print axioms opposite_period
 
+/-- Work modulo the global signs. A second n-th root visible under any
+    projection preserving the order of δ forces the larger ratio
+    upstairs. The projection can be reduction to two prime divisors. -/
+theorem gap_of_projection {K : Type*} [CommGroup K] [Finite K] {r T : ℕ}
+    (hp : n.Prime) (hd : orderOf δ = n) (f : G →* K) (hfd : orderOf (f δ) = n)
+    (hr : ∀ b, w^b ∈ Subgroup.zpowers δ ↔ r ∣ b)
+    (hT : orderOf (w^n) = T)
+    (hx : ((f w)^a)^n = 1) (hbad : (f w)^a ∉ Subgroup.zpowers (f δ)) :
+    r = n*T := by
+  have : Fact n.Prime := ⟨hp⟩
+  have hn : n ∣ orderOf w := by
+    have ho : orderOf ((f w)^a) = n := orderOf_eq_prime hx (by
+      intro h
+      exact hbad (h ▸ (Subgroup.one_mem (Subgroup.zpowers (f δ)))))
+    exact ho ▸ ((orderOf_pow_dvd _).trans (orderOf_map_dvd f w))
+  have ht : n*T = orderOf w := by
+    rw [← hT,orderOf_pow_of_dvd hp.ne_zero hn,Nat.mul_div_cancel' hn]
+  rw [ht]
+  apply Nat.dvd_antisymm
+  · exact (hr _).mp (by rw [pow_orderOf_eq_one]; exact Subgroup.one_mem _)
+  · obtain ⟨j,hj⟩ := (isOfFinOrder_of_finite δ).mem_powers_iff_mem_zpowers.mpr
+      ((hr r).mpr dvd_rfl)
+    change δ^j = w^r at hj
+    by_cases hdv : n ∣ j
+    · exact orderOf_dvd_of_pow_eq_one (hj.symm.trans
+        (orderOf_dvd_iff_pow_eq_one.mp (hd ▸ hdv)))
+    have ho : orderOf ((f w)^r) = n := by
+      have cop : Nat.Coprime (orderOf (f δ)) j := by
+        rw [hfd]; exact hp.coprime_iff_not_dvd.mpr hdv
+      rw [← map_pow, ← hj, map_pow, cop.orderOf_pow]
+      exact hfd
+    have hm := cyclic_roots ho hx
+    rw [← map_pow, ← hj, map_pow] at hm
+    have hle : Subgroup.zpowers ((f δ)^j) ≤ Subgroup.zpowers (f δ) :=
+      Subgroup.zpowers_le.mpr (Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _)
+    exact (hbad (hle hm)).elim
+
+#print axioms gap_of_projection
+
+
+/-- The projections are reductions to the distinct prime factors.
+    Each sends w^T to a power of the local δ, and together they
+    distinguish n-th roots. At most two projections are needed. -/
+theorem two_projections_iff {ι : Type*} [Nonempty ι] {K : ι → Type*}
+    [∀ i, CommGroup (K i)] {r T : ℕ}
+    (hp : n.Prime) (hd : orderOf δ = n)
+    (hr : ∀ b, w^b ∈ Subgroup.zpowers δ ↔ r ∣ b) (hT : orderOf (w^n) = T)
+    (f : ∀ i, G →* K i) (hfd : ∀ i, orderOf (f i δ) = n)
+    (hlocal : ∀ i, ∃ b : ℕ, f i (w^T) = (f i δ)^b)
+    (hsep : ∀ x y : G, x^n = 1 → y^n = 1 → (∀ i, f i x = f i y) → x = y) :
+    r = n*T ↔ ∃ i j, i ≠ j ∧ ¬∃ b : ℕ,
+      f i (w^T) = (f i δ)^b ∧ f j (w^T) = (f j δ)^b := by
+  have hw : (w^T)^n = 1 := by
+    rw [← pow_mul,Nat.mul_comm,pow_mul,← hT,pow_orderOf_eq_one]
+  constructor
+  · intro h
+    by_contra! hall
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    obtain ⟨b,hb⟩ := hlocal i
+    have heq : w^T = δ^b := by
+      refine hsep _ _ hw ?_ ?_
+      · rw [← pow_mul,Nat.mul_comm,pow_mul,← hd,pow_orderOf_eq_one,one_pow]
+      intro j
+      conv_rhs => rw [map_pow]
+      by_cases hij : i = j
+      · subst j
+        exact hb
+      obtain ⟨c,hc,hj⟩ := hall i j hij
+      have he := pow_eq_pow_iff_modEq.mp (hc.symm.trans hb)
+      rw [hfd] at he
+      rw [hj,pow_eq_pow_iff_modEq,hfd]
+      exact he
+    have hdiv := (hr T).mp (by
+      rw [heq]
+      exact Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _)
+    have hpos : 0 < T := hT ▸ orderOf_pos _
+    rw [h] at hdiv
+    exact (Nat.not_le.mpr (by simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt hpos))
+      (Nat.le_of_dvd hpos hdiv)
+  · rintro ⟨i,j,_,hbad⟩
+    apply gap_of_projection hp hd (MonoidHom.id G) hd hr hT (a := T) hw
+    intro hm
+    obtain ⟨b,hb⟩ := (isOfFinOrder_of_finite δ).mem_powers_iff_mem_zpowers.mpr hm
+    change δ^b = w^T at hb
+    exact hbad ⟨b, by rw [← hb,map_pow], by rw [← hb,map_pow]⟩
+
+#print axioms two_projections_iff
+
+/-- A nonzero partial sum in a vanishing character sum forces a new
+    nonzero term, without requiring the missing primes as input. -/
+theorem outside_discrepancy {ι : Type*} [DecidableEq ι] {A : Type*} [AddCommGroup A]
+    {U V : Finset ι} (sub : V ⊆ U) (D : ι → A)
+    (total : ∑ i ∈ U, D i = 0) (known : ∑ i ∈ V, D i ≠ 0) :
+    ∃ i ∈ U, i ∉ V ∧ D i ≠ 0 := by
+  by_contra! h
+  exact known ((Finset.sum_subset sub h).trans total)
+
+#print axioms outside_discrepancy
 end RawPeriod
 
 def form (A u v : ℤ) := u^2 + 2*A*u*v - v^2
