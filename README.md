@@ -4,7 +4,9 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 ## Investigations
 
-**OEIS A267297, odd indices (R1.H2).** For genuine twin-prime indices, the full power conditions force every prime divisor $z$ of either Pell number $Q$ to satisfy $\gcd((Q-1)/4,z-1)>100{,}000$. A counting argument bounds exceptions where small divisors can pass. Direct computation rules out the base-5 product sign at all 401 twin pairs through $k=30{,}000$. The general problem remains open. [Proofs, limits and verification](problems/oeis-a267297/twin-signs.md)
+**OEIS A267297, odd indices (R1.H2).** Primality forces a modular power to lift to an exact integer solution of $X^2-2Y^2=1$. Lean verifies this implication. The test rules out both neighbours at $k=31{,}065$, where all prime factors exceed 266 trillion, and five further pairs. The combined checks leave [1,600 cases through one million](problems/oeis-a267297/remaining-k.txt#L39). A written argument bounds the size of a witness whenever a prime-indexed Pell number is composite. The general problem remains open. [Integer lifts, proof and replay](problems/oeis-a267297/pell-lift.md)
+
+For genuine twin-prime indices, the earlier power conditions force every prime divisor $z$ of either Pell number $Q$ to satisfy $\gcd((Q-1)/4,z-1)>100{,}000$. Direct computation rules out the base-5 product sign at all 401 twin pairs through $k=30{,}000$. [Common-exponent results](problems/oeis-a267297/twin-signs.md) · [Board note #2870327](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2868933)
 
 Simultaneous Pell primality forces powers of 5 and 7 to give the same specified square root of 1 modulo the product. In two residue classes Lean proves a corresponding test for 31. A written argument gives infinitely many failures beyond any fixed multiplier cutoff. [Power conditions and their limits](problems/oeis-a267297/pair-residues.md) · [Board note #2868933](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2867733)
 

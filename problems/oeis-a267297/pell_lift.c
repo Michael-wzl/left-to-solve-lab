@@ -1,0 +1,110 @@
+/* Evaluate the integer Pell lift at (11+6 sqrt(2))/7 by traces.
+   No trial divisors or factors are inputs. GMP with 64-bit unsigned long. */
+#include <gmp.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <string.h>
+
+/* Compute A_n and P_n together by binary powering. */
+static void pell(mpz_t p, unsigned n) {
+    mpz_t a, t;
+    mpz_inits(a, t, NULL);
+    mpz_set_ui(a, 1);
+    mpz_set_ui(p, 0);
+    unsigned mask = 1;
+    while (mask <= n/2) mask <<= 1;
+    for (; mask; mask >>= 1) {
+        mpz_mul(t, a, p);
+        mpz_mul(a, a, a);
+        mpz_addmul(a, p, p);
+        mpz_addmul(a, p, p);
+        mpz_mul_2exp(p, t, 1);
+        if (n & mask) {
+            mpz_add(t, a, p);
+            mpz_add(a, t, p);
+            mpz_set(p, t);
+        }
+    }
+    mpz_clears(a, t, NULL);
+}
+
+/* For w=(11+6 sqrt(2))/7, keep c_j and c_(j+1), where
+   c_j=(w^j + w^(-j))/2. The final coefficient of sqrt(2) follows
+   from 7 c_(j+1)=11 c_j+12 y_j. */
+static bool power(mpz_t x, mpz_t y, mpz_srcptr e, mpz_srcptr q) {
+    mpz_t c, next, mid, inv;
+    mpz_inits(c, next, mid, inv, NULL);
+    mpz_set_ui(c, 7);
+    if (!mpz_invert(c, c, q)) return false;
+    mpz_mul_ui(c, c, 11);
+    mpz_mod(c, c, q);
+    mpz_set_ui(x, 1);
+    mpz_set(next, c);
+    for (size_t j = mpz_sizeinbase(e, 2); j; --j) {
+        mpz_mul(mid, x, next);
+        mpz_mul_2exp(mid, mid, 1);
+        mpz_sub(mid, mid, c);
+        mpz_mod(mid, mid, q);
+        bool bit = mpz_tstbit(e, j-1);
+        mpz_ptr even = bit ? next : x;
+        mpz_mul(even, even, even);
+        mpz_mul_2exp(even, even, 1);
+        mpz_sub_ui(even, even, 1);
+        mpz_mod(even, even, q);
+        mpz_set(bit ? x : next, mid);
+    }
+    mpz_set_ui(inv, 12);
+    if (!mpz_invert(inv, inv, q)) return false;
+    mpz_mul_ui(y, next, 7);
+    mpz_submul_ui(y, x, 11);
+    mpz_mul(y, y, inv);
+    mpz_mod(y, y, q);
+    mpz_clears(c, next, mid, inv, NULL);
+    return true;
+}
+
+static unsigned long tag(mpz_srcptr v) {
+    return mpz_fdiv_ui(v, 1000000007UL);
+}
+
+static bool check(unsigned n, bool expect_lift) {
+    mpz_t q, e, x, y, diff;
+    mpz_inits(q, e, x, y, diff, NULL);
+    pell(q, n);
+    if (mpz_fdiv_ui(q, 8) == 1) mpz_sub_ui(e, q, 1);
+    else if (mpz_fdiv_ui(q, 8) == 5) mpz_add_ui(e, q, 1);
+    else return false;
+    if (!mpz_divisible_ui_p(e, 2*n)) return false;
+    mpz_divexact_ui(e, e, 2*n);
+    if (!power(x, y, e, q)) return false;
+    if (mpz_even_p(x)) mpz_sub(x, x, q);
+    if (mpz_odd_p(y)) mpz_sub(y, y, q);
+    mpz_mul(diff, x, x);
+    mpz_submul(diff, y, y);
+    mpz_submul(diff, y, y);
+    mpz_sub_ui(diff, diff, 1);
+    if (!mpz_divisible_p(diff, q)) return false;
+    mpz_divexact(diff, diff, q);
+    bool lifted = mpz_sgn(diff) == 0;
+    printf("%u %zu %lu %lu %lu %s\n", n, mpz_sizeinbase(q, 2), tag(x),
+           tag(y), tag(diff), lifted ? "lift" : "failure");
+    fflush(stdout);
+    mpz_clears(q, e, x, y, diff, NULL);
+    return lifted == expect_lift;
+}
+
+int main(int argc, char **argv) {
+    const unsigned controls[] = {5,11,13,29,41,89,101,1361};
+    const unsigned short_cases[] = {7,17,19,2081};
+    const unsigned large[] = {62129,62131,62297,66749,67577,72089,72101};
+    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--full"))) return 2;
+    puts("n bits X_mod Y_mod quotient_mod verdict");
+    for (size_t i = 0; i < sizeof controls / sizeof *controls; ++i)
+        if (!check(controls[i], true)) return 1;
+    for (size_t i = 0; i < sizeof short_cases / sizeof *short_cases; ++i)
+        if (!check(short_cases[i], false)) return 1;
+    if (argc == 2)
+        for (size_t i = 0; i < sizeof large / sizeof *large; ++i)
+            if (!check(large[i], false)) return 1;
+    return 0;
+}
