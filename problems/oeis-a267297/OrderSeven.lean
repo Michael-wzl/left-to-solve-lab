@@ -111,6 +111,92 @@ theorem index_forced (hp : n.Prime) (hodd : Odd n) (hd : orderOf δ = n)
   rw [he]
   exact Subgroup.pow_mem _ (hsub hmem) _
 
+/-- Apply in the quotient by the two global signs. Given the intersection
+    formula from paired-seven.md, the two periods are s and b*s even if
+    the half powers fail. Here δ is the adjusted target of order n. -/
+theorem joint_periods {b t : ℕ} (hd : orderOf δ = n) (hw : orderOf w = t*n)
+    (hb : b ∣ n)
+    (hi : Subgroup.zpowers w ⊓ Subgroup.zpowers δ = Subgroup.zpowers (δ^b)) :
+    ((w^n)^a = 1 ↔ t ∣ a) ∧ (w^a ∈ Subgroup.zpowers δ ↔ b*t ∣ a) := by
+  have hn : 0 < n := hd ▸ orderOf_pos _
+  have hk : orderOf (δ^b) = n/b := by
+    rw [orderOf_pow,hd,Nat.gcd_eq_right hb]
+  have hpos : 0 < n/b := hk ▸ orderOf_pos _
+  have hup : δ^b ∈ Subgroup.zpowers w := by
+    have hx : δ^b ∈ Subgroup.zpowers w ⊓ Subgroup.zpowers δ := by
+      rw [hi]; exact Subgroup.mem_zpowers _
+    exact hx.1
+  obtain ⟨u,hu⟩ := (isOfFinOrder_of_finite w).mem_powers_iff_mem_zpowers.mpr hup
+  change w^u = δ^b at hu
+  have hm : w^a ∈ Subgroup.zpowers w := Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _
+  constructor
+  · rw [← pow_mul, ← orderOf_dvd_iff_pow_eq_one, hw, Nat.mul_comm n a]
+    exact Nat.mul_dvd_mul_iff_right hn
+  · have hp : w^a ∈ Subgroup.zpowers δ ↔ (w^a)^(n/b) = 1 := by
+      constructor
+      · intro h
+        have hv : w^a ∈ Subgroup.zpowers w ⊓ Subgroup.zpowers δ := ⟨hm,h⟩
+        rw [hi] at hv
+        rw [← hk, ← orderOf_dvd_iff_pow_eq_one]
+        exact orderOf_dvd_of_mem_zpowers hv
+      · intro h
+        have hh := cyclic_roots (w := w) (L := u) (by rw [hu,hk]) h
+        rw [hu,← hi] at hh
+        exact hh.2
+    rw [hp, ← pow_mul, ← orderOf_dvd_iff_pow_eq_one, hw,
+        show t*n = b*t*(n/b) by rw [Nat.mul_comm b t,Nat.mul_assoc,Nat.mul_div_cancel' hb]]
+    exact Nat.mul_dvd_mul_iff_right hpos
+
+#print axioms joint_periods
+
+/-- The shared sign on the product changes no odd prime valuation
+    of the least common multiple of the two local periods. -/
+private theorem sign_lcm {n a b c : ℕ} (hn : ¬ n ∣ 2) (ha : a ≠ 0)
+    (hb : b ≠ 0) (hc : c ≠ 0)
+    (hl : a.lcm b ∣ c) (hu : c ∣ 2 * a.lcm b) :
+    c.factorization n = max (a.factorization n) (b.factorization n) := by
+  have hlcm := Nat.lcm_ne_zero ha hb
+  have low := (Nat.factorization_le_iff_dvd hlcm hc).mpr hl
+  have high := (Nat.factorization_le_iff_dvd hc (mul_ne_zero (by decide) hlcm)).mpr hu
+  have h : c.factorization n = (a.lcm b).factorization n := by
+    apply Nat.le_antisymm _ (low n)
+    have h' : c.factorization n ≤ (2*a.lcm b).factorization n := high n
+    rwa [Nat.factorization_mul (by decide) hlcm, Finsupp.add_apply,
+      Nat.factorization_eq_zero_of_not_dvd hn, zero_add] at h'
+  rw [h, Nat.factorization_lcm ha hb]
+  rfl
+
+/-- Projection of R = b*S to an active prime n. On this side the signed
+    order is n*s and the return time is r. On the other side the two
+    relevant periods u and v have equal n-adic valuations. -/
+theorem opposite_period {n s r u v M b S : ℕ} (hp : n.Prime) (hn : ¬ n ∣ 2)
+    (hs : s ≠ 0) (hr : r ≠ 0) (hu : u ≠ 0) (hv : v ≠ 0)
+    (hM : M ≠ 0) (hb : b ≠ 0) (hS : S ≠ 0)
+    (hindex : M.factorization n = 1) (hgap : r = s ∨ r = n*s)
+    (hother : u.factorization n = v.factorization n)
+    (ht₁ : (n*s).lcm u ∣ M*S) (ht₂ : M*S ∣ 2 * (n*s).lcm u)
+    (hR₁ : r.lcm v ∣ b*S) (hR₂ : b*S ∣ 2 * r.lcm v) :
+    n ∣ b ↔ r = n*s ∨ s.factorization n < u.factorization n := by
+  have x := sign_lcm hn (mul_ne_zero hp.ne_zero hs) hu (mul_ne_zero hM hS) ht₁ ht₂
+  have y := sign_lcm hn hr hv (mul_ne_zero hb hS) hR₁ hR₂
+  rw [Nat.factorization_mul hM hS, Finsupp.add_apply, hindex,
+      Nat.factorization_mul hp.ne_zero hs, Finsupp.add_apply, hp.factorization_self] at x
+  rw [Nat.factorization_mul hb hS, Finsupp.add_apply, ← hother] at y
+  rw [hp.dvd_iff_one_le_factorization hb]
+  rcases hgap with h|h
+  · have hne : r ≠ n*s := by
+      intro he
+      have hd := congrArg (fun a : ℕ => a.factorization n) (h.symm.trans he)
+      change s.factorization n = (n*s).factorization n at hd
+      rw [Nat.factorization_mul hp.ne_zero hs, Finsupp.add_apply, hp.factorization_self] at hd
+      omega
+    rw [h] at y
+    omega
+  · rw [h,Nat.factorization_mul hp.ne_zero hs,Finsupp.add_apply,hp.factorization_self] at y
+    omega
+
+#print axioms opposite_period
+
 end RawPeriod
 
 def form (A u v : ℤ) := u^2 + 2*A*u*v - v^2

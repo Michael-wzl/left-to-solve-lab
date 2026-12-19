@@ -406,4 +406,182 @@ theorem both_classes :
 
 end OtherInputs
 
+/- The proposed short signed period condition from order-seven.md. -/
+namespace ShortPeriod
+
+/-- Here y = beta has y^n = -1. The first time x^a belongs to the
+    powers of y is either s or n*s, where s measures the first time
+    x^(n*a) belongs to the powers of the global sign. -/
+theorem period_gap {M : Type*} [Monoid M] {x y : M} {n r s : ℕ}
+    (hp : n.Prime) (hs : 0 < s)
+    (hr : ∀ a, Returns x y a ↔ r ∣ a)
+    (ht : ∀ a, Returns x (y^n) (n*a) ↔ s ∣ a) :
+    r = s ∨ r = n*s := by
+  have hsr : s ∣ r := by
+    obtain ⟨i,hi⟩ := (hr r).mpr dvd_rfl
+    apply (ht r).mp
+    exact ⟨i, by rw [Nat.mul_comm n r,pow_mul,hi,← pow_mul,Nat.mul_comm i,pow_mul]⟩
+  have hns : r ∣ n*s := by
+    obtain ⟨i,hi⟩ := (ht s).mpr dvd_rfl
+    exact (hr _).mp ⟨n*i,by rw [hi,pow_mul]⟩
+  obtain ⟨d,hd⟩ := hsr
+  rw [hd,Nat.mul_comm s d] at hns
+  rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mul_dvd_mul_right hs hns) with h|h
+  · left; rw [hd,h,mul_one]
+  · right; rw [hd,h,Nat.mul_comm]
+
+/-- The exact list of trace comparisons used in pell_lift.c.
+    An actual period a gives T_(a+i) = T_i and T_(a-i) = T_i.
+    The proof needs only these equalities, so T can also be a
+    projection of canonical residues to machine words. -/
+theorem trace_separation {U : Type*} (T : ℕ → U) {L a : ℕ}
+    (hL : 0 < L) (ha : 0 < a)
+    (period : ∀ i, T (a+i) = T i)
+    (reflect : ∀ i ≤ a, T (a-i) = T i)
+    (initial : ∀ i, 0 < i → i ≤ L → T i ≠ T 0)
+    (blocks : ∀ j, 0 < j → j ≤ L → ∀ i ≤ L, T (2*L*j) ≠ T i) :
+    2*L*L+L < a := by
+  by_contra! hmax
+  by_cases h : a ≤ L
+  · exact initial a ha h (by simpa using period 0)
+  let j := (a + L - 1) / (2*L)
+  have pos : 0 < 2*L := by omega
+  have hj : 0 < j := (Nat.le_div_iff_mul_le pos).mpr (by omega)
+  have hj' : j ≤ L := by
+    apply Nat.lt_succ_iff.mp
+    apply (Nat.div_lt_iff_lt_mul pos).mpr
+    rw [Nat.mul_comm (L+1),Nat.mul_succ]
+    omega
+  have hlo : 2*L*j ≤ a+L-1 := Nat.mul_div_le _ _
+  have hhi : a+L-1 < 2*L*j+2*L := by
+    rw [← Nat.mul_succ, Nat.mul_comm (2*L)]
+    exact (Nat.div_lt_iff_lt_mul pos).mp (Nat.lt_succ_self j)
+  by_cases hleft : 2*L*j ≤ a
+  · apply blocks j hj hj' (a-2*L*j) (by omega)
+    simpa only [show a-(a-2*L*j) = 2*L*j by omega] using reflect (a-2*L*j) (by omega)
+  · apply blocks j hj hj' (2*L*j-a) (by omega)
+    simpa only [show a+(2*L*j-a) = 2*L*j by omega] using period (2*L*j-a)
+
+#print axioms period_gap
+#print axioms trace_separation
+
+/-- For x = w^n modulo a prime divisor z, the sign at
+    m = (z - (2/z))/(2*n) survives taking the gcd with e. -/
+theorem gcd_sign {G : Type*} [Group G] {x χ : G} {m e : ℕ}
+    (hc : χ^2 = 1) (hm : x^m = χ) (he : x^e = 1) :
+    x^(Nat.gcd m e) = χ := by
+  have hsq : (x^(Nat.gcd m e))^2 = 1 := by
+    rw [← pow_mul, Nat.mul_comm, pow_mul, pow_gcd_eq_one]
+    constructor
+    · rw [← pow_mul, Nat.mul_comm, pow_mul, hm, hc]
+    · rw [← pow_mul, Nat.mul_comm, pow_mul, he, one_pow]
+  obtain ⟨c, h⟩ := Nat.gcd_dvd_left m e
+  have eq : (x^(Nat.gcd m e))^c = χ := by rw [← pow_mul, ← h, hm]
+  rcases Nat.even_or_odd c with ⟨i, hi⟩ | ⟨i, hi⟩
+  · rw [hi, ← two_mul, pow_mul, hsq, one_pow] at eq
+    rw [← eq]
+    exact pow_gcd_eq_one.mpr ⟨hm.trans eq.symm, he⟩
+  · rw [hi, pow_succ, pow_mul, hsq, one_pow, one_mul] at eq
+    exact eq
+
+#print axioms gcd_sign
+
+def minusOne (q : ℕ) : Point q := ⟨-1, 0⟩
+
+/-- One common sign in the full coefficient ring. -/
+def Signed (n a : ℕ) : Prop :=
+  let Q := (pell n).2
+  (input Q)^(n*a) = 1 ∨ (input Q)^(n*a) = minusOne Q
+
+def Short (n : ℕ) : Prop :=
+  ∃ a : ℕ, 0 < a ∧ 7^a ≤ 10^6 * (pell n).2 ∧ Signed n a
+
+def Genuine (k : ℕ) : Prop :=
+  7 ≤ k ∧ Odd k ∧ (2*k-1).Prime ∧ (2*k+1).Prime
+
+private theorem sign_iff {x y : Point q} {a : ℕ} (h : y^2 = 1) :
+    (x^a = 1 ∨ x^a = y) ↔ Returns x y a := by
+  constructor
+  · rintro (ha|ha)
+    · exact ⟨0, by rw [ha, pow_zero]⟩
+    · exact ⟨1, by rw [ha, pow_one]⟩
+  · rintro ⟨j,hj⟩
+    have hu : y^j = y^(j%2) := by
+      conv => lhs; rw [← Nat.mod_add_div j 2, pow_add, pow_mul, h, one_pow, mul_one]
+    rw [hj,hu]
+    rcases (show j%2 = 0 ∨ j%2 = 1 by omega) with h0|h1
+    · left; rw [h0,pow_zero]
+    · right; rw [h1,pow_one]
+
+private theorem first17 : ∀ a, Returns (input 1136689) (minusOne 1136689) a ↔ 4148 ∣ a := by
+  apply check (c:=2) (b:=0) [2,2,17,61]
+  all_goals decide +kernel
+
+private theorem first19 : ∀ a, Returns (input 6625109) (minusOne 6625109) a ↔ 89528 ∣ a := by
+  apply check (c:=2) (b:=0) [2,2,2,19,19,31]
+  all_goals decide +kernel
+
+theorem periods (a : ℕ) :
+    (Signed 17 a ↔ 244 ∣ a) ∧ (Signed 19 a ↔ 4712 ∣ a) := by
+  constructor
+  · unfold Signed
+    rw [show (pell 17).2 = 1136689 by decide +kernel]
+    dsimp only
+    rw [sign_iff (by decide +kernel),first17]
+    omega
+  · unfold Signed
+    rw [show (pell 19).2 = 6625109 by decide +kernel]
+    dsimp only
+    rw [sign_iff (by decide +kernel),first19]
+    omega
+
+theorem cutoffs (a : ℕ) :
+    (7^a ≤ 10^6 * (pell 17).2 ↔ a ≤ 14) ∧
+    (7^a ≤ 10^6 * (pell 19).2 ↔ a ≤ 15) := by
+  have monotone : Monotone (fun b : ℕ => (7:ℕ)^b) :=
+    fun _ _ h => Nat.pow_le_pow_right (by decide) h
+  constructor
+  · constructor
+    · intro h
+      by_contra! ha
+      exact (by decide +kernel : ¬ 7^15 ≤ 10^6 * (pell 17).2)
+        ((monotone (show 15 ≤ a by omega)).trans h)
+    · intro h
+      exact (monotone h).trans (by decide +kernel)
+  · constructor
+    · intro h
+      by_contra! ha
+      exact (by decide +kernel : ¬ 7^16 ≤ 10^6 * (pell 19).2)
+        ((monotone (show 16 ≤ a by omega)).trans h)
+    · intro h
+      exact (monotone h).trans (by decide +kernel)
+
+theorem pair9 : Genuine 9 ∧ ¬ Short (2*9-1) ∧ ¬ Short (2*9+1) := by
+  refine ⟨⟨by decide,⟨4,rfl⟩,by decide,by decide⟩,?_,?_⟩
+  · rintro ⟨a,ha,hsize,hs⟩
+    have hle := (cutoffs a).1.mp hsize
+    have hd := (periods a).1.mp hs
+    omega
+  · rintro ⟨a,ha,hsize,hs⟩
+    have hle := (cutoffs a).2.mp hsize
+    have hd := (periods a).2.mp hs
+    omega
+
+theorem counterexample : ¬ ∀ k, Genuine k → Short (2*k-1) ∨ Short (2*k+1) := by
+  intro h
+  exact (h 9 pair9.1).elim pair9.2.1 pair9.2.2
+
+theorem half_powers :
+    ¬ Signed 17 (((pell 17).2-1)/(2*17)) ∧
+    ¬ Signed 19 (((pell 19).2+1)/(2*19)) := by
+  rw [(periods _).1, (periods _).2]
+  decide +kernel
+
+#print axioms periods
+#print axioms cutoffs
+#print axioms counterexample
+#print axioms half_powers
+
+end ShortPeriod
+
 end LeftToSolveLab.ConcreteReturns

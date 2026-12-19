@@ -28,7 +28,7 @@ $$
 $$
 This applies regardless of the size of the smaller prime. We also give a bound on the **product** of factors with a shared period, and an exact comparison at a shorter exponent on any such product.
 
-**What is open.** We cannot show that either side always supplies such a period. In particular, if $Q_p$ and $Q_q$ are prime and both targets are nonzero, (H) holds and neither index divides $m$. Proving the requested implication in that case would exclude precisely such a pair of Pell primes.
+**Follow-up.** The [counterexample at $k=9$](short-period.md) shows that neither neighbour need supply such a period. Both half powers fail there. The implication under (H) remains open. If $Q_p$ and $Q_q$ are prime and both targets are nonzero, (H) holds and neither index divides $m$. Proving the requested implication in that case would exclude precisely such a pair of Pell primes.
 
 ## Which local powers would have to agree?
 

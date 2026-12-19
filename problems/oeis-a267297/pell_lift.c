@@ -170,7 +170,79 @@ static bool check_twins(void) {
     return pairs == 237 && j == count;
 }
 
+/* Prove that w^(2na) != 1 for 1 <= a <= 2*L^2 + L.
+   T_i = w^(2ni) + w^(-2ni) is scalar. A period a in that interval
+   forces T_0 = T_a for a <= L, or T_(2Lj) = T_i with 1 <= j <= L
+   and 0 <= i <= L, by reflecting around the nearest multiple of 2L.
+   Comparing low words of canonical residues suffices for INEQUALITY.
+   Any collision is inconclusive. */
+static bool trace_separation(unsigned n, unsigned L) {
+    if (L == 0 || L > 1024) return false;
+    mpz_t q, t, prev, cur, next, step;
+    mpz_inits(q, t, prev, cur, next, step, NULL);
+    pell(q, n);
+    mpz_set_ui(t, 2*n);
+    bool ok = power(cur, next, t, q);
+    if (!ok) goto done;
+    mpz_mul_2exp(cur, cur, 1);
+    mpz_mod(cur, cur, q);
+    mpz_set(step, cur);
+    mpz_set_ui(prev, 2);
+    unsigned long small[1025];
+    small[0] = 2;
+    for (unsigned i = 1; i <= L; ++i) {
+        small[i] = mpz_get_ui(cur);
+        if (small[i] == small[0]) { ok = false; goto done; }
+        if (i < L) {
+            mpz_mul(next, step, cur);
+            mpz_sub(next, next, prev);
+            mpz_mod(next, next, q);
+            mpz_swap(prev, cur);
+            mpz_swap(cur, next);
+        }
+    }
+    /* T_(2L) = T_L^2 - 2. The same recurrence now steps by 2L. */
+    mpz_mul(step, cur, cur);
+    mpz_sub_ui(step, step, 2);
+    mpz_mod(step, step, q);
+    mpz_set_ui(prev, 2);
+    mpz_set(cur, step);
+    for (unsigned j = 1; j <= L; ++j) {
+        unsigned long word = mpz_get_ui(cur);
+        for (unsigned i = 0; i <= L; ++i)
+            if (word == small[i]) { ok = false; goto done; }
+        if (j < L) {
+            mpz_mul(next, step, cur);
+            mpz_sub(next, next, prev);
+            mpz_mod(next, next, q);
+            mpz_swap(prev, cur);
+            mpz_swap(cur, next);
+        }
+    }
+done:
+    mpz_clears(q, t, prev, cur, next, step, NULL);
+    return ok;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--period")) {
+        /* Positive controls. At 17 and 19 the squared powers return
+           at 122 and 2356. Neither control uses a factor of the modulus. */
+        if (trace_separation(17, 8) || trace_separation(19, 35)) return 1;
+        unsigned n;
+        int count = 0;
+        while (scanf("%u", &n) == 1) {
+            if (n < 17 || n > 2000001 || !prime_index(n)) return 2;
+            unsigned L = 1;
+            while (2*L*L + L < n) ++L;
+            bool ok = trace_separation(n, L);
+            printf("%u %u %s\n", n, L, ok ? "separated" : "inconclusive");
+            fflush(stdout);
+            if (!ok) return 1;
+            ++count;
+        }
+        return count && feof(stdin) && !ferror(stdin) ? 0 : 2;
+    }
     if (argc == 2 && !strcmp(argv[1], "--half")) {
         unsigned n;
         int count = 0;
