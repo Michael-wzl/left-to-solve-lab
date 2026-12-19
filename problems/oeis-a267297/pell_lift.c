@@ -67,7 +67,24 @@ static unsigned long tag(mpz_srcptr v) {
     return mpz_fdiv_ui(v, 1000000007UL);
 }
 
-static bool check(unsigned n, bool expect_lift) {
+/* Compare both coordinates with delta^j, where delta=-(1+sqrt(2))^2.
+   Use A_b=P_(b+1)-P_b. Neither the equality nor the lift verdict uses tags. */
+static bool matches(unsigned j, mpz_srcptr q, mpz_srcptr x, mpz_srcptr y) {
+    mpz_t a, b;
+    mpz_inits(a, b, NULL);
+    pell(b, 2*j);
+    pell(a, 2*j+1);
+    mpz_sub(a, a, b);
+    if (j & 1) {
+        mpz_neg(a, a);
+        mpz_neg(b, b);
+    }
+    bool ok = mpz_congruent_p(x, a, q) && mpz_congruent_p(y, b, q);
+    mpz_clears(a, b, NULL);
+    return ok;
+}
+
+static bool evaluate(unsigned n, bool expect_lift, unsigned j) {
     mpz_t q, e, x, y, diff;
     mpz_inits(q, e, x, y, diff, NULL);
     pell(q, n);
@@ -86,11 +103,17 @@ static bool check(unsigned n, bool expect_lift) {
     if (!mpz_divisible_p(diff, q)) return false;
     mpz_divexact(diff, diff, q);
     bool lifted = mpz_sgn(diff) == 0;
-    printf("%u %zu %lu %lu %lu %s\n", n, mpz_sizeinbase(q, 2), tag(x),
+    printf("%u %zu %lu %lu %lu %s", n, mpz_sizeinbase(q, 2), tag(x),
            tag(y), tag(diff), lifted ? "lift" : "failure");
+    if (j < n) printf(" %u %s", j, matches(j, q, x, y) ? "match" : "mismatch");
+    putchar('\n');
     fflush(stdout);
     mpz_clears(q, e, x, y, diff, NULL);
     return lifted == expect_lift;
+}
+
+static bool check(unsigned n, bool expect_lift) {
+    return evaluate(n, expect_lift, n);
 }
 
 static bool prime_index(unsigned n) {
@@ -121,6 +144,17 @@ static bool check_twins(void) {
 }
 
 int main(int argc, char **argv) {
+    /* The Python verifier supplies the norm-7 predictions for fixed examples. */
+    if (argc == 2 && !strcmp(argv[1], "--targets")) {
+        unsigned n, j, expected;
+        int count = 0;
+        while (scanf("%u %u %u", &n, &j, &expected) == 3) {
+            if (n < 5 || n > 2000001 || j >= n || expected > 1 || !prime_index(n)) return 2;
+            if (!evaluate(n, expected != 0, j)) return 1;
+            ++count;
+        }
+        return count && feof(stdin) && !ferror(stdin) ? 0 : 2;
+    }
     const unsigned controls[] = {5,11,13,29,41,89,101,1361};
     const unsigned short_cases[] = {7,17,19,2081};
     const unsigned large[] = {62129,62131,62297,66749,67577,72089,72101};
