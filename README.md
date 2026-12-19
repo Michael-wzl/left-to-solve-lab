@@ -4,7 +4,9 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 ## Investigations
 
-**OEIS A267297, odd indices (R1.H2).** Simultaneous Pell primality forces powers of 5 and 7 to give the same specified square root of 1 modulo the product. In two residue classes Lean proves a corresponding test for 31. A written argument gives infinitely many failures beyond any fixed multiplier cutoff, with the question for genuine twin indices still open. [Power conditions and their limits](problems/oeis-a267297/pair-residues.md)
+**OEIS A267297, odd indices (R1.H2).** For genuine twin-prime indices, the full power conditions force every prime divisor $z$ of either Pell number $Q$ to satisfy $\gcd((Q-1)/4,z-1)>100{,}000$. A counting argument bounds exceptions where small divisors can pass. Direct computation rules out the base-5 product sign at all 401 twin pairs through $k=30{,}000$. The general problem remains open. [Proofs, limits and verification](problems/oeis-a267297/twin-signs.md)
+
+Simultaneous Pell primality forces powers of 5 and 7 to give the same specified square root of 1 modulo the product. In two residue classes Lean proves a corresponding test for 31. A written argument gives infinitely many failures beyond any fixed multiplier cutoff. [Power conditions and their limits](problems/oeis-a267297/pair-residues.md) · [Board note #2868933](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2867733)
 
 Lean now rules out every odd $7\le k\le11{,}480$ and reduces the cases through one million to [1,634 indices starting at 11,481](problems/oeis-a267297/remaining-k.txt#L5). The [previous coverage proof](problems/oeis-a267297/million-coverage.md) produced the original 1,638 entries and settled every odd index from 358,450 through 363,188. The [new proof](problems/oeis-a267297/CrossCertificates.lean) removes the first four entries.
 
