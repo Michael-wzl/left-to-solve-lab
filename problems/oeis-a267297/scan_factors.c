@@ -81,7 +81,9 @@ static void setup(struct series *s, unsigned n, int split, unsigned start) {
     }
 }
 
-static u64 search(struct series *s, unsigned width) {
+/* A nonzero list_k reports every hit for this k and continues the search.
+   Small candidates must be tested even if marked by their own prime. */
+static u64 search(struct series *s, unsigned width, unsigned list_k) {
     unsigned char marked[BLOCK];
     memset(marked,0,width);
     for (unsigned i=0; i<count; ++i) {
@@ -91,16 +93,21 @@ static u64 search(struct series *s, unsigned width) {
         s->next[i]=j-width;
     }
     u64 q = s->first;
-    for (unsigned j=0; j<width; ++j, q+=s->step)
-        if (!marked[j] && divides(s->n,q)) return q;
+    for (unsigned j=0; j<width; ++j, q+=s->step) {
+        if (marked[j] && q>=TRIAL) continue;
+        if (!divides(s->n,q)) continue;
+        if (!list_k) return q;
+        printf("%u %u %" PRIu64 "\n",list_k,s->n,q);
+    }
     s->first = q;
     return 0;
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
+    int all = argc == 4 && !strcmp(argv[3],"--all");
+    if (argc != 3 && !all) return 2;
     unsigned long lo=strtoul(argv[1],NULL,10), hi=strtoul(argv[2],NULL,10);
-    if (lo<1024 || lo%8 || hi%8 || hi<=lo || hi>(1ul<<32)) return 2;
+    if ((!all && lo<1024) || lo%8 || hi%8 || hi<=lo || hi>(1ul<<32)) return 2;
     init();
     unsigned k;
     while (scanf("%u",&k)==1) {
@@ -113,12 +120,12 @@ int main(int argc, char **argv) {
             unsigned width=hi/8-i;
             if (width>BLOCK) width=BLOCK;
             for (int j=0; j<4; ++j) {
-                q=search(&forms[j],width);
+                q=search(&forms[j],width,all ? k : 0);
                 if (q) { n=forms[j].n; break; }
             }
             i+=width;
         }
-        printf("%u %u %" PRIu64 "\n",k,n,q);
+        if (!all) printf("%u %u %" PRIu64 "\n",k,n,q);
         fflush(stdout);
     }
     return ferror(stdin) || ferror(stdout);
