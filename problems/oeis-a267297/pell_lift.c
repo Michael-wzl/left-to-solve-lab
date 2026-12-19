@@ -122,6 +122,33 @@ static bool prime_index(unsigned n) {
     return n > 1;
 }
 
+/* Test just the half power, including the full congruence in both
+   coordinates. The two tags are diagnostics after the decision. */
+static bool half_power(unsigned n) {
+    mpz_t q, t, x, y, norm;
+    mpz_inits(q, t, x, y, norm, NULL);
+    pell(q, n);
+    unsigned long r = mpz_fdiv_ui(q, 8);
+    bool ok = r == 1 || r == 5;
+    if (r == 1) mpz_sub_ui(t, q, 1);
+    else mpz_add_ui(t, q, 1);
+    mpz_fdiv_q_2exp(t, t, 1);
+    ok = ok && mpz_divisible_ui_p(t, n) && power(x, y, t, q);
+    mpz_mul(norm, x, x);
+    mpz_submul(norm, y, y);
+    mpz_submul(norm, y, y);
+    mpz_sub_ui(norm, norm, 1);
+    ok = ok && mpz_divisible_p(norm, q);
+    if (ok) {
+        bool pass = mpz_cmp_ui(x, 1) == 0 && mpz_sgn(y) == 0;
+        printf("%u %zu %lu %lu %s\n", n, mpz_sizeinbase(q, 2),
+               tag(x), tag(y), pass ? "pass" : "failure");
+        fflush(stdout);
+    }
+    mpz_clears(q, t, x, y, norm, NULL);
+    return ok;
+}
+
 /* Observed passes from a separate calculation using both coordinates.
    This is a check on a fixed input, not a list of primality certificates. */
 static bool check_twins(void) {
@@ -144,6 +171,16 @@ static bool check_twins(void) {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--half")) {
+        unsigned n;
+        int count = 0;
+        while (scanf("%u", &n) == 1) {
+            if (n < 5 || n > 2000001 || !prime_index(n)) return 2;
+            if (!half_power(n)) return 1;
+            ++count;
+        }
+        return count && feof(stdin) && !ferror(stdin) ? 0 : 2;
+    }
     /* The Python verifier supplies the norm-7 predictions for fixed examples. */
     if (argc == 2 && !strcmp(argv[1], "--targets")) {
         unsigned n, j, expected;
