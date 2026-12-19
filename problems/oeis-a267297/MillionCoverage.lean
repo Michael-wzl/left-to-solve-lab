@@ -171,13 +171,13 @@ theorem gap_358450_363188 {k : ℕ} (lo : 358450 ≤ k) (hi : k ≤ 363188) (ho 
 
 -- The height-h binary tree consumes exactly 2^h exponent bits. Unlike a
 -- linear recursion on the bits of P_n, the definition has logarithmic depth.
-private def bitPower (q : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, e, t => (t*t*2^(e%2))%q
-  | h+1, e, t => bitPower q h e (bitPower q h (e / 2^(2^h)) t)
+private def bitPower (q base : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, e, t => (t*t*base^(e%2))%q
+  | h+1, e, t => bitPower q base h e (bitPower q base h (e / 2^(2^h)) t)
 
-private theorem bitPower_spec (q h e t : ℕ) :
-    ((bitPower q h e t : ℕ) : ZMod q) =
-      (t : ZMod q)^(2^(2^h : ℕ) : ℕ) * 2^(e % 2^(2^h : ℕ)) := by
+private theorem bitPower_spec (q base h e t : ℕ) :
+    ((bitPower q base h e t : ℕ) : ZMod q) =
+      (t : ZMod q)^(2^(2^h : ℕ) : ℕ) * (base : ZMod q)^(e % 2^(2^h : ℕ)) := by
   induction h generalizing e t with
   | zero => simp [bitPower, ZMod.natCast_mod, pow_two]
   | succ h ih =>
@@ -190,12 +190,12 @@ private theorem bitPower_spec (q h e t : ℕ) :
     ring
 
 private theorem not_prime_of_bitPower {q h : ℕ} (hb : q < 2^(2^h : ℕ))
-    (hw : bitPower q h q 1 % q ≠ 2 % q) : ¬ q.Prime := by
+    (hw : bitPower q 2 h q 1 % q ≠ 2 % q) : ¬ q.Prime := by
   intro hq
   let _ : Fact q.Prime := ⟨hq⟩
   apply hw
   rw [← ZMod.natCast_eq_natCast_iff', bitPower_spec, Nat.mod_eq_of_lt hb, Nat.cast_one,
-    one_pow, one_mul, ZMod.pow_card, Nat.cast_ofNat]
+    one_pow, one_mul, ZMod.pow_card]
 
 private theorem exactPell (n : ℕ) : (residue 0 n.bits).2 = pellAt n := by
   have h := residue_correct 0 n.bits
@@ -209,7 +209,7 @@ private theorem exactPell (n : ℕ) : (residue 0 n.bits).2 = pellAt n := by
 private def fermatCheck (k : ℕ) : Bool :=
   let q := (residue 0 (2*k-1).bits).2
   let h := (3*k).log2 + 1
-  decide (q < 2^(2^h : ℕ) ∧ bitPower q h q 1 % q ≠ 2 % q)
+  decide (q < 2^(2^h : ℕ) ∧ bitPower q 2 h q 1 % q ≠ 2 % q)
 
 private theorem fermatCheck_sound {k : ℕ} (hw : fermatCheck k = true) :
     ¬ (pellAt (2*k-1)).Prime := by

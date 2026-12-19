@@ -4,7 +4,9 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 ## Investigations
 
-**OEIS A267297, odd indices (R1.H2).** Lean proves that any counterexample through $k=10^6$ must occur at one of [1,638 explicit indices](problems/oeis-a267297/remaining-k.txt). The first is 10,449. The proof also settles every odd index from 358,450 through 363,188. A separate sieve argument shows why increasing the multiplier bound can still miss many cases. [Coverage proof and replay](problems/oeis-a267297/million-coverage.md)
+**OEIS A267297, odd indices (R1.H2).** Simultaneous Pell primality forces powers of 5 and 7 to give the same specified square root of 1 modulo the product. In two residue classes Lean proves a corresponding test for 31. A written argument gives infinitely many failures beyond any fixed multiplier cutoff, with the question for genuine twin indices still open. [Power conditions and their limits](problems/oeis-a267297/pair-residues.md)
+
+Lean now rules out every odd $7\le k\le11{,}480$ and reduces the cases through one million to [1,634 indices starting at 11,481](problems/oeis-a267297/remaining-k.txt#L5). The [previous coverage proof](problems/oeis-a267297/million-coverage.md) produced the original 1,638 entries and settled every odd index from 358,450 through 363,188. The [new proof](problems/oeis-a267297/CrossCertificates.lean) removes the first four entries.
 
 **OEIS A267297.** Barker's proposed recurrence holds on a set of indices of natural density one. We also proved that 1,225 is the only square triangular number with an odd number of admissible triangular decompositions. Lean verifies the exact test for the recurrence and the classification of odd counts. Wu's conjecture that precisely four square triangular numbers lack a decomposition remains open. [Structural results and proof replay](problems/oeis-a267297/structural-results.md) · [Earlier verification of 1,452 consecutive cases](problems/oeis-a267297/README.md)
 

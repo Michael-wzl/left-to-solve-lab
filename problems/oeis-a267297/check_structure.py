@@ -111,7 +111,8 @@ def replay(build, certificates=False, coverage=False):
         path = build / f"{module}.lean"
         shutil.copyfile(HERE / path.name, path)
         compile_module(path)
-    proofs = ("StructuralResults.lean", "OddPellIndices.lean", "MultiplierTests.lean")
+    proofs = ("StructuralResults.lean", "OddPellIndices.lean", "MultiplierTests.lean",
+              "PairResidues.lean", "Synchronized.lean")
     suffix = "\n".join((HERE / name).read_text() for name in proofs)
     if certificates or coverage:
         from check_multipliers import lean_blocks
@@ -126,6 +127,7 @@ def replay(build, certificates=False, coverage=False):
         template = (HERE / "MillionCoverage.lean").read_text()
         template = template.replace("-- INSERT COVERAGE BATCHES", lean_batches())
         suffix += "\n" + template.replace("-- INSERT REMAINING INDICES", lean_cases())
+        suffix += "\n" + (HERE / "CrossCertificates.lean").read_text()
     combined = build / "StructuralReplay.lean"
     imports = "".join(f"import {name}\n" for name in (*modules, "LjunggrenSource"))
     combined.write_text(imports + upstream("reductions/oeis-a267297.R1.lean") + "\n" + suffix)

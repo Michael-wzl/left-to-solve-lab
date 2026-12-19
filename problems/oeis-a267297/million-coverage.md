@@ -2,6 +2,8 @@
 
 December 15, 2026 · [R1.H2](https://lefttosolve.com/p/oeis-a267297.R1.H2) · [Earlier multiplier note on the board](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2664060)
 
+**December 19 update.** The [next proof](pair-residues.md) excludes the first four entries, leaving 1,634. The numbers below and the [board note](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2666527) describe the December 15 result.
+
 Let $P_n$ be the Pell numbers, $p=2k-1$ and $s=2k+1$. R1.H2 asks whether $P_p$ and $P_s$ can both be prime for odd $k\ge7$. We verified that **any such $k$ through one million belongs to a list of 1,638 distinct integers**. The [list](remaining-k.txt) starts at 10,449. A listed index means this proof leaves the pair undecided. It need not be a new open case in the literature.
 
 The Lean theorem `H2_through_10448` rules out simultaneous primality for every odd $7\le k\le10448$. The proof also covers **every odd $k$ from 358,450 through 363,188**. At each of these 2,369 odd indices the square triangular number belongs to A267297. Lean checks the proof of this interval. The overall conjecture remains open. [Coverage proof](MillionCoverage.lean) · [Earlier numerical and formal work](README.md)
