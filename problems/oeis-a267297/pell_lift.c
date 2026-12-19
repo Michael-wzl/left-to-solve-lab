@@ -93,12 +93,41 @@ static bool check(unsigned n, bool expect_lift) {
     return lifted == expect_lift;
 }
 
+static bool prime_index(unsigned n) {
+    for (unsigned i = 2; i <= n/i; ++i)
+        if (n % i == 0) return false;
+    return n > 1;
+}
+
+/* Observed passes from a separate calculation using both coordinates.
+   This is a check on a fixed input, not a list of primality certificates. */
+static bool check_twins(void) {
+    const unsigned pass[] = {29,41,101,523,1301,13339,28183};
+    const size_t count = sizeof pass / sizeof *pass;
+    unsigned pairs = 0;
+    size_t j = 0;
+    for (unsigned k = 7; k <= 15000; k += 2) {
+        if (!prime_index(2*k-1) || !prime_index(2*k+1)) continue;
+        size_t before = j;
+        for (unsigned n = 2*k-1; n <= 2*k+1; n += 2) {
+            bool expect = j < count && pass[j] == n;
+            if (!check(n, expect)) return false;
+            if (expect) ++j;
+        }
+        if (j - before == 2) return false;
+        ++pairs;
+    }
+    return pairs == 237 && j == count;
+}
+
 int main(int argc, char **argv) {
     const unsigned controls[] = {5,11,13,29,41,89,101,1361};
     const unsigned short_cases[] = {7,17,19,2081};
     const unsigned large[] = {62129,62131,62297,66749,67577,72089,72101};
-    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--full"))) return 2;
+    bool twins = argc == 2 && !strcmp(argv[1], "--twins");
+    if (argc > 2 || (argc == 2 && !twins && strcmp(argv[1], "--full"))) return 2;
     puts("n bits X_mod Y_mod quotient_mod verdict");
+    if (twins) return check_twins() ? 0 : 1;
     for (size_t i = 0; i < sizeof controls / sizeof *controls; ++i)
         if (!check(controls[i], true)) return 1;
     for (size_t i = 0; i < sizeof short_cases / sizeof *short_cases; ++i)
