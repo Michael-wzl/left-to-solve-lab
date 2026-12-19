@@ -122,10 +122,10 @@ private theorem cycle (hc : 0 < c) (hy : y^c = 1) (a : ℕ)
 end
 
 private theorem check {x y : Point q} {c r b : ℕ} (factors : List ℕ)
-    (hc : 0 < c) (hc' : c < 2^6) (hr : 0 < r) (hr' : r < 2^26) (hb : b < 2^6)
+    (hc : 0 < c) (hc' : c < 2^6) (hr : 0 < r) (hr' : r < 2^30) (hb : b < 2^6)
     (hprod : factors.prod = r) (hp : ∀ p ∈ factors, Nat.Prime p)
-    (hy : fast y 6 c = 1) (hx : fast x 26 r = fast y 6 b)
-    (tests : ∀ p ∈ factors, ∀ i : Fin c, fast x 26 (r/p) ≠ fast y 6 (i:ℕ)) :
+    (hy : fast y 6 c = 1) (hx : fast x 30 r = fast y 6 b)
+    (tests : ∀ p ∈ factors, ∀ i : Fin c, fast x 30 (r/p) ≠ fast y 6 (i:ℕ)) :
     ∀ a, Returns x y a ↔ r ∣ a := by
   rw [← fast_spec _ _ _ hc'] at hy
   rw [← fast_spec _ _ _ hr', ← fast_spec _ _ _ hb] at hx
@@ -135,7 +135,7 @@ private theorem check {x y : Point q} {c r b : ℕ} (factors : List ℕ)
     ((Nat.mem_primeFactorsList hr.ne').mpr ⟨hpr,hpd⟩)
   apply cycle hc hy
   intro i
-  rw [fast_spec _ 26 _ (lt_of_le_of_lt (Nat.div_le_self r p) hr'),
+  rw [fast_spec _ 30 _ (lt_of_le_of_lt (Nat.div_le_self r p) hr'),
       fast_spec _ 6 _ (i.isLt.trans hc')]
   exact tests p hmem i
 
@@ -339,5 +339,71 @@ theorem pair92415 (hq : q = (pell 184829).2) (hz : z = (pell 184831).2) :
 #print axioms factors
 #print axioms failI
 #print axioms failS
+
+/- Two other inputs. The first returns at 29 and 31 can be coprime
+   or have gcd three even when every power in both chains returns. -/
+namespace OtherInputs
+
+def v29 : Point q29 := ⟨20134878053, 25649507627⟩
+def v31 : Point q31 := ⟨29612906878, 254420758184⟩
+def u29 : Point q29 := ⟨21933517998, 954733980⟩
+def u31 : Point q31 := ⟨88503505833, 110501326188⟩
+
+def Ratio (a b : ℕ) (x : Point q) : Prop :=
+  Nat.Coprime (a^2-2*b^2) q ∧
+    x * ⟨a,-(b : ZMod q)⟩ = ⟨a,b⟩
+
+theorem inputs :
+    42255^2 - 2*19297^2 = (1040736607:ℕ) ∧
+    440267^2 - 2*16261^2 = (193306191047:ℕ) ∧
+    Ratio 42255 19297 v29 ∧ Ratio 42255 19297 v31 ∧
+    Ratio 440267 16261 u29 ∧ Ratio 440267 16261 u31 := by
+  unfold Ratio
+  decide +kernel
+
+theorem exact_v29 : ∀ a, Returns v29 (beta q29) a ↔ 256094725 ∣ a := by
+  apply check (c:=58) (b:=19) [5,5,113,269,337]
+  all_goals decide +kernel
+
+theorem exact_v31 : ∀ a, Returns v31 (beta q31) a ↔ 21 ∣ a := by
+  apply check (c:=62) (b:=48) [3,7]
+  all_goals decide +kernel
+
+theorem exact_u29 : ∀ a, Returns u29 (beta q29) a ↔ 153656835 ∣ a := by
+  apply check (c:=58) (b:=6) [3,5,113,269,337]
+  all_goals decide +kernel
+
+theorem exact_u31 : ∀ a, Returns u31 (beta q31) a ↔ 21 ∣ a := by
+  apply check (c:=62) (b:=14) [3,7]
+  all_goals decide +kernel
+
+/-- Short lift and membership at every integral exponent of either descent. -/
+def AllPowers (x : Point q) (n t : ℕ) : Prop :=
+  Returns x (beta q) (t/(2*n)) ∧
+    ∀ j a : ℕ, 2^j*a=t ∨ n^j*a=t → Returns x (beta q) a
+
+private theorem chains {x : Point q} {r n t : ℕ}
+    (hr : ∀ a, Returns x (beta q) a ↔ r ∣ a) (he : r ∣ t/(2*n))
+    (ht : r ∣ t) (h2 : r.Coprime 2) (hn : r.Coprime n) : AllPowers x n t := by
+  refine ⟨(hr _).mpr he,?_⟩
+  intro j a h
+  apply (hr _).mpr
+  rcases h with h|h
+  · exact (h2.pow_right j).dvd_of_dvd_mul_left (h.symm ▸ ht)
+  · exact (hn.pow_right j).dvd_of_dvd_mul_left (h.symm ▸ ht)
+
+theorem both_classes :
+    (Nat.gcd 256094725 21 = 1 ∧ AllPowers v29 29 (q29+1) ∧ AllPowers v31 31 (q31-1)) ∧
+    (Nat.gcd 153656835 21 = 3 ∧ AllPowers u29 29 (q29+1) ∧ AllPowers u31 31 (q31-1)) := by
+  refine ⟨⟨by decide,?_,?_⟩,⟨by decide,?_,?_⟩⟩
+  · apply chains exact_v29 <;> decide +kernel
+  · apply chains exact_v31 <;> decide +kernel
+  · apply chains exact_u29 <;> decide +kernel
+  · apply chains exact_u31 <;> decide +kernel
+
+#print axioms inputs
+#print axioms both_classes
+
+end OtherInputs
 
 end LeftToSolveLab.ConcreteReturns

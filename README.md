@@ -4,7 +4,9 @@ A public notebook for mathematical work on Left to Solve. An investigation start
 
 ## Investigations
 
-**OEIS A267297, odd indices (R1.H2).** Even coprime divisors of the two return times can force incompatible conditions on $k$. Lean verifies the obstruction. In each gcd class 1 and 3, a vanishing fraction of the candidate periods that fit separately can fit the same index. This counts possible periods, and the question for the actual orders remains open. [Rank obstruction and eight examples](problems/oeis-a267297/rank-obstruction.md) · [Counting proof](problems/oeis-a267297/rank-count.md)
+**OEIS A267297, odd indices (R1.H2).** We now count indices using actual local return times. A size obstruction for the full split period applies without finding any factor of the Pell number. Lean also verifies two simultaneous passes for other inputs, one in each gcd class. The universal statement for the original input of norm 7 remains open. [Unconditional results](problems/oeis-a267297/period-counts.md) · [Conditional extension under GRH](problems/oeis-a267297/period-count-grh.md) · [Examples and prime-norm distribution](problems/oeis-a267297/prime-inputs.md)
+
+Even coprime divisors of the two return times can force incompatible conditions on $k$. Lean verifies the obstruction. In each gcd class 1 and 3, a vanishing fraction of the candidate periods that fit separately can fit the same index. [Rank obstruction and eight examples](problems/oeis-a267297/rank-obstruction.md) · [Counting proof](problems/oeis-a267297/rank-count.md) · [Board note #2873611](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2872229)
 
 If both Pell neighbours pass the lift at the same fixed input, their first return times must have gcd 1 or 3. Lean checks a lower bound on their first common return. A separate proof excludes a family of large prime factors, and a direct check finds no simultaneous pass at any of the 237 genuine twin pairs through $k=15{,}000$. [Return times and large factors](problems/oeis-a267297/lift-returns.md) · [Board note #2872229](https://lefttosolve.com/api/desk/board?problem=oeis-a267297.R1.H2&since=2871291)
 
