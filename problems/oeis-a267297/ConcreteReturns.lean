@@ -897,6 +897,109 @@ theorem every_return {q : ℕ} (hq : q = (pell N).2) (a : ℕ) :
 
 end Long986719
 
+namespace AllLong75
+
+/-- For every candidate time the scalar difference is a unit on the
+    entire modulus. Thus no nontrivial divisor can return at that time. -/
+def AllLong (n : ℕ) : Prop :=
+  let q := (pell n).2
+  ∀ a : ℕ, 0 < a → a ≤ n →
+    Nat.Coprime (((input q)^(2*n*a)).x - 1).val q
+
+private def checkAll (u : Point q) : ℕ → Bool
+  | 0 => true
+  | j+1 => (Nat.gcd ((fast u 8 (j+1)).x - 1).val q == 1) && checkAll u j
+
+private theorem check_spec {u : Point q} {n : ℕ} (hs : n < 256) (h : checkAll u n = true)
+    {a : ℕ} (ha : 0 < a) (han : a ≤ n) :
+    Nat.Coprime ((u^a).x-1).val q := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [checkAll, Bool.and_eq_true, beq_iff_eq] at h
+    by_cases he : a = n+1
+    · subst a
+      rw [fast_spec u 8 _ hs]
+      exact h.1
+    · exact ih (by omega) h.2 (by omega)
+
+private theorem checked {n q : ℕ} (he : (pell n).2 = q)
+    (hs : n < 256)
+    (h : checkAll (fast (input q) 10 (2*n)) n = true) : AllLong n := by
+  rw [← fast_spec _ _ _ (by omega)] at h
+  dsimp only [AllLong]
+  rw [he]
+  intro a ha han
+  rw [pow_mul]
+  exact check_spec hs h ha han
+
+abbrev q149 : ℕ := 381972521736954360807550714635777476454240588766742460749
+abbrev q151 : ℕ := 2226299006599368502957517317696274347946491584213957664249
+
+theorem both_long : AllLong 149 ∧ AllLong 151 := by
+  constructor
+  · exact checked (q:=q149) (by decide +kernel) (by decide) (by decide +kernel)
+  · exact checked (q:=q151) (by decide +kernel) (by decide) (by decide +kernel)
+
+theorem genuine : Genuine 75 := by
+  exact ⟨by decide, ⟨37,rfl⟩,by decide,by decide⟩
+
+theorem both_fail :
+    (input q149)^((q149+1)/2) ≠ 1 ∧ (input q151)^((q151-1)/2) ≠ 1 := by
+  rw [fast_spec _ 192 _ (by decide),fast_spec (input q151) 192 _ (by decide)]
+  decide +kernel
+
+abbrev z₁ : ℕ := 105097
+abbrev z₂ : ℕ := 948281
+def w₁ : Point z₁ := ⟨60057,90084⟩
+def w₂ : Point z₂ := ⟨270939,406407⟩
+
+private instance : Fact (Nat.Prime 151) := ⟨by decide⟩
+
+private theorem powers {x : Point q} {b : ℕ} (hb : b < 2^17)
+    (h1 : fast ((beta q)^2) 17 151 = 1)
+    (h2 : (beta q)^2 ≠ 1)
+    (hx : fast x 17 109272 = fast ((beta q)^2) 17 b) :
+    orderOf ((beta q)^2) = 151 ∧ x^109272 = ((beta q)^2)^b := by
+  rw [← fast_spec _ _ _ (by decide)] at h1
+  rw [← fast_spec _ _ _ (by decide), ← fast_spec _ _ _ hb] at hx
+  exact ⟨orderOf_eq_prime h1 h2,hx⟩
+
+theorem incompatible :
+    (orderOf ((beta z₁)^2) = 151 ∧ w₁^109272 = ((beta z₁)^2)^45) ∧
+    (orderOf ((beta z₂)^2) = 151 ∧ w₂^109272 = ((beta z₂)^2)^54) := by
+  constructor <;> apply powers <;> decide +kernel
+
+theorem common_hit {a j : ℕ} (hit : (input q151)^a = (beta q151)^j) :
+    151 ∣ a ∧ 151 ∣ j := by
+  have h7 : Nat.Coprime 7 q151 := by decide +kernel
+  have h₁ := power_congruence 151 54636 (by decide) incompatible.1
+    (transfer_power (by decide +kernel : z₁ ∣ q151) (by decide)
+      (input_spec h7) (by unfold IsInput; decide +kernel : IsInput w₁) j hit)
+  have h₂ := power_congruence 151 54636 (by decide) incompatible.2
+    (transfer_power (by decide +kernel : z₂ ∣ q151) (by decide)
+      (input_spec h7) (by unfold IsInput; decide +kernel : IsInput w₂) j hit)
+  have hz : (a : ZMod 151) = 0 := by
+    have hh := h₁.trans h₂.symm
+    by_contra hn
+    exact (by decide +kernel : ((45 : ℕ) : ZMod 151) ≠ (54 : ℕ))
+      (mul_right_cancel₀ hn hh)
+  rw [hz,mul_zero,eq_comm] at h₁
+  exact ⟨(ZMod.natCast_eq_zero_iff _ _).mp hz,
+    (ZMod.natCast_eq_zero_iff _ _).mp
+      ((mul_eq_zero.mp h₁).resolve_left (by decide +kernel))⟩
+
+theorem every_return (a : ℕ) :
+    Returns (input q151) (beta q151) a ↔ ∃ b, a = 151*b ∧ Signed 151 b :=
+  returns_of_hits (by decide) (by decide +kernel) (fun hit => common_hit hit) a
+
+#print axioms genuine
+#print axioms both_long
+#print axioms both_fail
+#print axioms every_return
+
+end AllLong75
+
 end ShortPeriod
 
 end LeftToSolveLab.ConcreteReturns
