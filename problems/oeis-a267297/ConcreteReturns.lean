@@ -1000,6 +1000,154 @@ theorem every_return (a : ℕ) :
 
 end AllLong75
 
+namespace Long231
+
+/-- A local certificate does two jobs. It constrains every signed
+    return, and fixes a linear equation on every full hit. -/
+private def Test (n R r h : ℕ) : Prop :=
+  (∀ a, Signed n a → r ∣ a) ∧
+  (∀ {q a j : ℕ}, q = (pell n).2 → (input q)^a = (beta q)^j →
+    (h : ZMod n)*a = R*(j : ZMod n))
+
+private theorem test {n R r h z : ℕ} [Fact n.Prime] (w : Point z)
+    (hn : 2*n < 2^10) (hR : 2*R < 2^26) (hh : h < 2^10)
+    (hd : z ∣ (pell n).2) (h7 : Nat.Coprime 7 z) (hQ : Nat.Coprime 7 (pell n).2)
+    (hw : IsInput w)
+    (he : ∀ a, Returns (fast w 10 (2*n)) 1 a ↔ r ∣ a)
+    (hb : fast ((beta z)^2) 10 n = 1) (hb' : (beta z)^2 ≠ 1)
+    (hp : fast w 26 (2*R) = fast ((beta z)^2) 10 h) :
+    Test n R r h := by
+  rw [← fast_spec _ _ _ hn] at he
+  rw [← fast_spec _ _ _ (by omega)] at hb
+  rw [← fast_spec _ _ _ hR, ← fast_spec _ _ _ hh] at hp
+  constructor
+  · intro a ha
+    apply (he a).mp
+    refine ⟨0, ?_⟩
+    rw [pow_zero, ← pow_mul, mul_assoc, Nat.mul_comm 2, pow_mul,
+        ← Long986719.project hd h7 hw (input_spec hQ)]
+    dsimp only [Signed] at ha
+    rcases ha with ha|ha
+    · rw [ha, map_one, one_pow]
+    · rw [ha, ← map_pow]
+      have hm (Q : ℕ) : (minusOne Q)^2 = 1 := by
+        rw [pow_two,pmul]
+        change Point.mk ((-1:ZMod Q)*(-1)+2*0*0) (-1*0+0*(-1)) = Point.mk 1 0
+        simp
+      rw [hm, map_one]
+  · intro Q a j hq hit
+    subst Q
+    exact power_congruence n R (Fact.out : n.Prime).pos
+      ⟨orderOf_eq_prime hb hb',hp⟩ (transfer_power hd h7 (input_spec hQ) hw j hit)
+
+def LongRatio (n R : ℕ) : Prop :=
+  n^2 < R ∧ (∀ a, Signed n a → R ∣ a) ∧
+  (∀ {q : ℕ}, q = (pell n).2 → ∀ a,
+      Returns (input q) (beta q) a ↔ ∃ b, a = n*b ∧ Signed n b)
+
+private theorem combine {n R r t h k : ℕ} [Fact n.Prime]
+    (u : Test n R r h) (v : Test n R t k)
+    (ho : Odd n) (hl : n^2 < R) (he : Nat.lcm r t = R)
+    (hne : (h : ZMod n) ≠ k) (hn : (R : ZMod n) ≠ 0) : LongRatio n R := by
+  refine ⟨hl, fun a ha => he ▸ Nat.lcm_dvd (u.1 a ha) (v.1 a ha), ?_⟩
+  intro Q hq a
+  apply returns_of_hits ho hq
+  intro b j hit
+  have h₁ := u.2 hq hit
+  have h₂ := v.2 hq hit
+  have hz : (b : ZMod n) = 0 := by
+    by_contra hw
+    exact hne (mul_right_cancel₀ hw (h₁.trans h₂.symm))
+  rw [hz,mul_zero,eq_comm] at h₁
+  exact ⟨(ZMod.natCast_eq_zero_iff _ _).mp hz,
+    (ZMod.natCast_eq_zero_iff _ _).mp ((mul_eq_zero.mp h₁).resolve_left hn)⟩
+
+private instance : Fact (Nat.Prime 461) := ⟨by decide⟩
+private instance : Fact (Nat.Prime 463) := ⟨by decide⟩
+
+private theorem at14753 : Test 461 23147352 8 418 := by
+  apply test (⟨12647,4216⟩ : Point 14753) (by decide) (by decide) (by decide)
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+  · decide +kernel
+  · rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_rec,← ZMod.val_natCast,pfast _ _ (by decide)]
+    decide +kernel
+  · unfold IsInput
+    decide +kernel
+  · apply check (c:=1) (b:=0) [2,2,2]
+    all_goals decide +kernel
+  all_goals decide +kernel
+
+private theorem at2667732317 : Test 461 23147352 2893419 277 := by
+  apply test (⟨762209235,1143313851⟩ : Point 2667732317) (by decide) (by decide) (by decide)
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+  · decide +kernel
+  · rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_rec,← ZMod.val_natCast,pfast _ _ (by decide)]
+    decide +kernel
+  · unfold IsInput
+    decide +kernel
+  · apply check (c:=1) (b:=0) [3,3,59,5449]
+    all_goals decide +kernel
+  all_goals decide +kernel
+
+private theorem at85193 : Test 463 368460 92 114 := by
+  apply test (⟨12172,60853⟩ : Point 85193) (by decide) (by decide) (by decide)
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+  · decide +kernel
+  · rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_rec,← ZMod.val_natCast,pfast _ _ (by decide)]
+    decide +kernel
+  · unfold IsInput
+    decide +kernel
+  · apply check (c:=1) (b:=0) [2,2,23]
+    all_goals decide +kernel
+  all_goals decide +kernel
+
+private theorem at18543149 : Test 463 368460 4005 298 := by
+  apply test (⟨13245108,10596086⟩ : Point 18543149) (by decide) (by decide) (by decide)
+  · rw [← ZMod.natCast_eq_zero_iff, pfast _ _ (by decide)]
+    decide +kernel
+  · decide +kernel
+  · rw [Nat.coprime_iff_gcd_eq_one,Nat.gcd_rec,← ZMod.val_natCast,pfast _ _ (by decide)]
+    decide +kernel
+  · unfold IsInput
+    decide +kernel
+  · apply check (c:=1) (b:=0) [3,3,5,89]
+    all_goals decide +kernel
+  all_goals decide +kernel
+
+/-- Both periods exceed the square of the index. Both ratios are large. -/
+theorem pair : Genuine 231 ∧ LongRatio 461 23147352 ∧ LongRatio 463 368460 := by
+  refine ⟨⟨by decide, ⟨115,rfl⟩, by decide, by decide⟩, ?_, ?_⟩
+  · apply combine at14753 at2667732317 <;> decide +kernel
+  · apply combine at85193 at18543149 <;> decide +kernel
+
+/-- Neither half exponent can give even a signed return. -/
+theorem halves :
+    (∀ e, (pell 461).2 + 1 = 2*461*e → ¬ Signed 461 e) ∧
+    (∀ e, (pell 463).2 = 1 + 2*463*e → ¬ Signed 463 e) := by
+  constructor
+  · intro e he h
+    have hd : 2*461*23147352 ∣ (pell 461).2+1 := by
+      rw [he]
+      exact Nat.mul_dvd_mul_left _ (pair.2.1.2.1 e h)
+    rw [← ZMod.natCast_eq_zero_iff, Nat.cast_add, Nat.cast_one,
+        pfast _ _ (by decide)] at hd
+    exact (by decide +kernel : ¬ _) hd
+  · intro e he h
+    have hd : 2*463*368460 ∣ 2*463*e :=
+      Nat.mul_dvd_mul_left _ (pair.2.2.2.1 e h)
+    have hc : ((pell 463).2 : ZMod (2*463*368460)) = 1 := by
+      rw [he, Nat.cast_add, Nat.cast_one, (ZMod.natCast_eq_zero_iff _ _).mpr hd, add_zero]
+    rw [pfast _ _ (by decide)] at hc
+    exact (by decide +kernel : ¬ _) hc
+
+#print axioms halves
+#print axioms pair
+
+end Long231
+
 end ShortPeriod
 
 end LeftToSolveLab.ConcreteReturns
